@@ -15,6 +15,26 @@ jobs:
     name: Backend Tests
     runs-on: ubuntu-latest
 
+    # Start a temporary PostgreSQL database for integration tests.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ragtrace
+          POSTGRES_PASSWORD: ragtrace_dev_password
+          POSTGRES_DB: ragtrace
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U ragtrace -d ragtrace"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Make the database connection available to the backend.
+    env:
+      DATABASE_URL: postgresql://ragtrace:ragtrace_dev_password@localhost:5433/ragtrace
+
     defaults:
       run:
         working-directory: backend
@@ -34,6 +54,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
+      - name: Initialize database schema
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f app/db/schema.sql
 
       - name: Check code quality with Ruff
         run: ruff check app tests
