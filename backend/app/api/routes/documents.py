@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
@@ -7,6 +6,10 @@ import psycopg
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.db.database import get_connection
+from app.services.document_ingestion import (
+    ingest_document,
+    update_document_status,
+)
 from app.services.document_processor import (
     PDFProcessingError,
     extract_pages,
@@ -24,7 +27,7 @@ async def upload_document(
     file: Annotated[UploadFile, File()]
 ):
     """
-    Upload a PDF, extract its text, and save its metadata.
+    Upload a PDF, extract its text, and ingest its content.
     """
     if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise HTTPException(
@@ -96,15 +99,47 @@ async def upload_document(
             detail="Unable to save document metadata.",
         ) from None
 
+    try:
+        update_document_status(document_id, "processing")
+
+        ingestion_result = ingest_document(
+            document_id=document_id,
+            pages=pages,
+        )
+
+        update_document_status(document_id, "completed")
+
+    except Exception:  # noqa: BLE001
+        try:
+            with get_connection() as connection, connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    DELETE FROM document_chunks
+                    WHERE document_id = %s
+                    """,
+                    (document_id,),
+                )
+
+            update_document_status(document_id, "failed")
+
+        except psycopg.Error:
+            pass
+
+        raise HTTPException(
+            status_code=500,
+            detail="Document ingestion failed. Please try again.",
+        ) from None
+
     extracted_characters = sum(
         len(page["text"]) for page in pages
     )
 
     return {
-        "message": "Document uploaded successfully.",
+        "message": "Document uploaded and processed successfully.",
         "document_id": str(document_id),
         "filename": file.filename,
         "page_count": len(pages),
         "extracted_characters": extracted_characters,
-        "status": "uploaded",
+        "chunk_count": ingestion_result["chunk_count"],
+        "status": "completed",
     }

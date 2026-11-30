@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS documents (
     filename TEXT NOT NULL,
     file_type TEXT NOT NULL,
     storage_path TEXT,
+    status TEXT NOT NULL DEFAULT 'uploaded'
+        CHECK (status IN ('uploaded', 'processing', 'completed', 'failed')),
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -32,3 +34,7 @@ USING hnsw (embedding vector_cosine_ops);
 
 CREATE INDEX IF NOT EXISTS document_chunks_document_id_idx
 ON document_chunks(document_id);
+
+ALTER TABLE documents
+ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'uploaded'
+CHECK (status IN ('uploaded', 'processing', 'completed', 'failed'));
