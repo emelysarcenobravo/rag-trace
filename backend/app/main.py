@@ -3,6 +3,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.documents import router as documents_router
+from app.api.routes.questions import router as questions_router
 from app.db.database import test_connection
 
 app = FastAPI(
@@ -15,6 +16,12 @@ app.include_router(
     documents_router,
     prefix="/documents",
     tags=["documents"],
+)
+
+app.include_router(
+    questions_router,
+    prefix="/questions",
+    tags=["questions"],
 )
 
 app.add_middleware(
