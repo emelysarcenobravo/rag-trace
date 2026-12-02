@@ -1,0 +1,33 @@
+[
+  {
+    "question": "What is the main argument of the essay?",
+    "document_id": "bdbc674d-a6e2-4d96-ba48-69f2f6232dba",
+    "relevant_chunk_ids": [
+      "580aa58b-26c3-46bc-8aaa-24eb452e59fb",
+      "29df7af3-737e-42e9-a2dc-0e4cbc3ed8c2"
+    ]
+  },
+  {
+    "question": "What role did education play in Jeff Bezos's success?",
+    "document_id": "bdbc674d-a6e2-4d96-ba48-69f2f6232dba",
+    "relevant_chunk_ids": [
+      "580aa58b-26c3-46bc-8aaa-24eb452e59fb",
+      "e1610a1a-e226-4869-a103-605368dd449f"
+    ]
+  },
+  {
+    "question": "How did cultural legacies influence Jeff Bezos?",
+    "document_id": "bdbc674d-a6e2-4d96-ba48-69f2f6232dba",
+    "relevant_chunk_ids": [
+      "f5391f25-f169-4c05-85e9-028813260af7",
+      "29df7af3-737e-42e9-a2dc-0e4cbc3ed8c2"
+    ]
+  },
+  {
+    "question": "Why was being born during a demographic trough advantageous?",
+    "document_id": "bdbc674d-a6e2-4d96-ba48-69f2f6232dba",
+    "relevant_chunk_ids": [
+      "f5391f25-f169-4c05-85e9-028813260af7"
+    ]
+  }
+]
