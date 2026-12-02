@@ -48,15 +48,20 @@ def answer_question(
     )
 
     sources = [
-        {
-            "chunk_id": result["chunk_id"],
-            "document_id": result["document_id"],
-            "filename": result["filename"],
-            "page_number": result["page_number"],
-            "similarity": result["similarity"],
-        }
-        for result in results
-    ]
+    {
+        "chunk_id": result["chunk_id"],
+        "document_id": result["document_id"],
+        "filename": result["filename"],
+        "page_number": result["page_number"],
+        "excerpt": (
+            result["content"][:300].rstrip() + "..."
+            if len(result["content"]) > 300
+            else result["content"]
+        ),
+        "similarity": result["similarity"],
+    }
+    for result in results
+]
 
     return {
         "answer": answer,
