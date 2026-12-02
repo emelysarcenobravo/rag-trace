@@ -43,6 +43,9 @@ def test_answer_question():
     assert result["sources"][0]["page_number"] == 3
     assert result["sources"][0]["chunk_id"] == chunk_id
     assert result["sources"][0]["similarity"] == 0.95
+    assert result["sources"][0]["excerpt"] == (
+    "RagTrace uses semantic retrieval."
+    )
 
     mock_search.assert_called_once()
     mock_generate.assert_called_once()
@@ -83,3 +86,35 @@ def test_answer_question_empty_query():
 def test_answer_question_whitespace_query():
     with pytest.raises(ValueError, match="Question cannot be empty"):
         answer_question("   ")
+
+def test_answer_question_truncates_long_excerpts():
+    long_content = "A" * 400
+
+    mock_results = [
+        {
+            "chunk_id": str(uuid4()),
+            "document_id": str(uuid4()),
+            "filename": "research.pdf",
+            "content": long_content,
+            "page_number": 2,
+            "chunk_index": 0,
+            "similarity": 0.90,
+        }
+    ]
+
+    with (
+        patch(
+            "app.services.rag_service.search_documents",
+            return_value=mock_results,
+        ),
+        patch(
+            "app.services.rag_service.generate_answer",
+            return_value="Test answer.",
+        ),
+    ):
+        result = answer_question("What does the document say?")
+
+    excerpt = result["sources"][0]["excerpt"]
+
+    assert len(excerpt) == 303
+    assert excerpt == ("A" * 300) + "..."
