@@ -118,3 +118,51 @@ def test_answer_question_truncates_long_excerpts():
 
     assert len(excerpt) == 303
     assert excerpt == ("A" * 300) + "..."
+
+
+def test_answer_question_uses_configured_top_k():
+    mock_results = []
+
+    with (
+        patch(
+            "app.services.rag_service.get_retrieval_top_k",
+            return_value=3,
+        ) as mock_config,
+        patch(
+            "app.services.rag_service.search_documents",
+            return_value=mock_results,
+        ) as mock_search,
+    ):
+        answer_question("What is semantic retrieval?")
+
+    mock_config.assert_called_once()
+
+    mock_search.assert_called_once_with(
+        query="What is semantic retrieval?",
+        top_k=3,
+        document_id=None,
+    )
+
+
+def test_answer_question_uses_explicit_top_k():
+    with (
+        patch(
+            "app.services.rag_service.get_retrieval_top_k",
+        ) as mock_config,
+        patch(
+            "app.services.rag_service.search_documents",
+            return_value=[],
+        ) as mock_search,
+    ):
+        answer_question(
+            "What is semantic retrieval?",
+            top_k=2,
+        )
+
+    mock_config.assert_not_called()
+
+    mock_search.assert_called_once_with(
+        query="What is semantic retrieval?",
+        top_k=2,
+        document_id=None,
+    )

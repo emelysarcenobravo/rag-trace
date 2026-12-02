@@ -1,12 +1,13 @@
 from uuid import UUID
 
+from app.core.config import get_retrieval_top_k
 from app.services.answer_generation import generate_answer
 from app.services.semantic_search import search_documents
 
 
 def answer_question(
     question: str,
-    top_k: int = 5,
+    top_k: int | None = None,
     document_id: UUID | None = None,
 ) -> dict:
     """
@@ -14,6 +15,8 @@ def answer_question(
     """
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
+    if top_k is None:
+            top_k = get_retrieval_top_k()
 
     results = search_documents(
         query=question,
