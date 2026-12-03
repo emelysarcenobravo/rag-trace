@@ -35,3 +35,46 @@ describe('AnswerText', () => {
     expect(container.querySelectorAll('p')).toHaveLength(2)
   })
 })
+
+describe('AnswerText bold phrases', () => {
+  it('shows **phrases** in bold without the asterisks', () => {
+    const { container } = render(
+      <AnswerText turnId="t" answer="Revenue grew **12%** this year." citedSources={new Set()} />,
+    )
+
+    expect(screen.getByText('12%').tagName).toBe('STRONG')
+    expect(container).toHaveTextContent('Revenue grew 12% this year.')
+    expect(container).not.toHaveTextContent('**')
+  })
+
+  it('keeps citation links working inside and next to bold text', () => {
+    render(
+      <AnswerText
+        turnId="t"
+        answer="**Revenue grew [1]** and costs fell [2]."
+        citedSources={new Set([1, 2])}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: 'Source 1' }).closest('strong')).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'Source 2' }).closest('strong')).toBeNull()
+  })
+
+  it('leaves unmatched or spaced asterisks as plain text', () => {
+    const { container } = render(
+      <AnswerText turnId="t" answer="Compute 5 ** 2 and **unclosed." citedSources={new Set()} />,
+    )
+
+    expect(container.querySelector('strong')).toBeNull()
+    expect(container).toHaveTextContent('Compute 5 ** 2 and **unclosed.')
+  })
+
+  it('never treats the answer as HTML', () => {
+    const { container } = render(
+      <AnswerText turnId="t" answer="**<img src=x onerror=alert(1)>**" citedSources={new Set()} />,
+    )
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText('<img src=x onerror=alert(1)>').tagName).toBe('STRONG')
+  })
+})

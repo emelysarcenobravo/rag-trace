@@ -2,7 +2,8 @@ import { FileText } from 'lucide-react'
 import { formatPage, formatSimilarity } from '../../lib/format'
 import type { Citation } from '../../types/question'
 import { citationAnchorId } from './anchors'
-import { describeFilename, hasText } from './citationText'
+import { describeFilename } from './citationText'
+import { PassageText } from './PassageText'
 
 export interface CitationCardProps {
   turnId: string
@@ -12,6 +13,10 @@ export interface CitationCardProps {
    * backend returned it. Left out rather than guessed when it's missing.
    */
   similarity?: number
+  /** The whole passage, when the backend returned it. */
+  fullText?: string
+  /** Words from the question to highlight in the passage. */
+  terms: readonly string[]
 }
 
 /**
@@ -21,7 +26,7 @@ export interface CitationCardProps {
  * Only shows what the backend returned. Missing values are labeled as missing
  * ("Page not recorded") instead of being filled in.
  */
-export function CitationCard({ turnId, citation, similarity }: CitationCardProps) {
+export function CitationCard({ turnId, citation, similarity, fullText, terms }: CitationCardProps) {
   const filename = describeFilename(citation.filename)
 
   return (
@@ -70,13 +75,15 @@ export function CitationCard({ turnId, citation, similarity }: CitationCardProps
         </div>
       </div>
 
-      {hasText(citation.quote) ? (
-        <blockquote className="mt-2 border-l-2 border-brand-200 pl-3 text-xs leading-relaxed whitespace-pre-line text-ink-muted">
-          {citation.quote}
-        </blockquote>
-      ) : (
-        <p className="mt-2 text-xs text-ink-subtle italic">No excerpt was returned for this source.</p>
-      )}
+      <div className="mt-2">
+        <PassageText
+          preview={citation.quote}
+          full={fullText}
+          terms={terms}
+          variant="quote"
+          emptyMessage="No excerpt was returned for this source."
+        />
+      </div>
     </li>
   )
 }

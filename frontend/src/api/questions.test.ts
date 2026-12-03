@@ -101,6 +101,20 @@ describe('askQuestion response', () => {
   })
 })
 
+describe('full passages', () => {
+  it('keeps the full passage text when the backend sends it', async () => {
+    const withContent = {
+      ...BACKEND_RESPONSE,
+      sources: [{ ...BACKEND_RESPONSE.sources[0], content: 'Revenue increased 12% in Q3.' }],
+    }
+    mockedFetch().mockResolvedValueOnce(jsonResponse(withContent))
+
+    const result = await askQuestion({ question: 'Why?' })
+
+    expect(result.sources[0].content).toBe('Revenue increased 12% in Q3.')
+  })
+})
+
 describe('askQuestion errors', () => {
   it.each([
     [
@@ -179,6 +193,10 @@ describe('parseAskResponse', () => {
     [
       'a source without a similarity score',
       { ...BACKEND_RESPONSE, sources: [{ ...BACKEND_RESPONSE.sources[0], similarity: undefined }] },
+    ],
+    [
+      'a source whose full passage is not text',
+      { ...BACKEND_RESPONSE, sources: [{ ...BACKEND_RESPONSE.sources[0], content: 42 }] },
     ],
     ['a null body', null],
   ])('rejects %s', (_label, body) => {

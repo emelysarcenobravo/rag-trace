@@ -136,6 +136,8 @@ def test_answer_question_truncates_long_excerpts():
 
     assert len(excerpt) == 303
     assert excerpt == ("A" * 300) + "..."
+    # The full passage is returned alongside the shortened excerpt.
+    assert result["sources"][0]["content"] == long_content
 
 
 def test_answer_question_uses_configured_top_k():

@@ -1,19 +1,22 @@
 import { ChevronDown } from 'lucide-react'
 import { formatCount, formatPage, formatSimilarity } from '../../lib/format'
 import type { Citation, Source } from '../../types/question'
-import { describeFilename, hasText } from './citationText'
+import { describeFilename } from './citationText'
+import { PassageText } from './PassageText'
 
 export interface RetrievedSourcesProps {
   sources: readonly Source[]
   /** The answer's citations; used to mark which passages were cited. */
   citations: readonly Citation[]
+  /** Words from the question to highlight. */
+  terms: readonly string[]
 }
 
 /**
  * Every passage the backend retrieved for the question, cited or not, with its
  * match score. Collapsed by default; this is the "trace" behind an answer.
  */
-export function RetrievedSources({ sources, citations }: RetrievedSourcesProps) {
+export function RetrievedSources({ sources, citations, terms }: RetrievedSourcesProps) {
   if (sources.length === 0) return null
 
   // A citation and its retrieved passage share a chunk_id.
@@ -58,13 +61,15 @@ export function RetrievedSources({ sources, citations }: RetrievedSourcesProps) 
                   </span>
                 )}
               </div>
-              {hasText(source.excerpt) ? (
-                <p className="mt-1 text-xs leading-relaxed whitespace-pre-line text-ink-muted">
-                  {source.excerpt}
-                </p>
-              ) : (
-                <p className="mt-1 text-xs text-ink-subtle italic">No excerpt was returned for this passage.</p>
-              )}
+              <div className="mt-1">
+                <PassageText
+                  preview={source.excerpt}
+                  full={source.content}
+                  terms={terms}
+                  variant="excerpt"
+                  emptyMessage="No excerpt was returned for this passage."
+                />
+              </div>
             </li>
           )
         })}

@@ -51,7 +51,8 @@ function isSource(value: unknown): value is Source {
     typeof value.filename === 'string' &&
     isPageNumber(value.page_number) &&
     typeof value.excerpt === 'string' &&
-    typeof value.similarity === 'number'
+    typeof value.similarity === 'number' &&
+    (value.content === undefined || typeof value.content === 'string')
   )
 }
 

@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { RetrievedSources } from './RetrievedSources'
 import { makeCitation, makeSource } from './testData'
@@ -12,6 +13,7 @@ describe('RetrievedSources', () => {
           makeSource({ chunk_id: 'chunk-2', filename: 'notes.pdf', similarity: 0.41 }),
         ]}
         citations={[makeCitation({ chunk_id: 'chunk-1', source: 1 })]}
+        terms={[]}
       />,
     )
 
@@ -30,6 +32,7 @@ describe('RetrievedSources', () => {
       <RetrievedSources
         sources={[makeSource({ page_number: null, excerpt: '', filename: '  ' })]}
         citations={[]}
+        terms={[]}
       />,
     )
 
@@ -39,8 +42,26 @@ describe('RetrievedSources', () => {
     expect(item).toHaveTextContent('Filename not available')
   })
 
+  it('offers the full passage and highlights question words', async () => {
+    const user = userEvent.setup()
+    render(
+      <RetrievedSources
+        sources={[makeSource({ excerpt: 'Costs fell...', content: 'Costs fell sharply in Q3.' })]}
+        citations={[]}
+        terms={['costs']}
+      />,
+    )
+
+    const item = screen.getByRole('listitem')
+    expect(within(item).getByText('Costs').tagName).toBe('MARK')
+
+    await user.click(within(item).getByRole('button', { name: 'Show full passage' }))
+
+    expect(item).toHaveTextContent('Costs fell sharply in Q3.')
+  })
+
   it('renders nothing when no passages were retrieved', () => {
-    const { container } = render(<RetrievedSources sources={[]} citations={[]} />)
+    const { container } = render(<RetrievedSources sources={[]} citations={[]} terms={[]} />)
 
     expect(container).toBeEmptyDOMElement()
   })
