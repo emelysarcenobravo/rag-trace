@@ -67,6 +67,18 @@ def generate_answer(
         if block.type == "text"
     ).strip()
 
+    # Remove Markdown code fences if Claude includes them.
+    if response_text.startswith("```"):
+        lines = response_text.splitlines()
+
+        if lines[0].strip().lower() in ("```json", "```"):
+            lines = lines[1:]
+
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+
+        response_text = "\n".join(lines).strip()
+
     try:
         result = json.loads(response_text)
     except json.JSONDecodeError as exc:
