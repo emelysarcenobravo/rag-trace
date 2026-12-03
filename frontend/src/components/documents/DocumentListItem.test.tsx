@@ -5,31 +5,27 @@ import { DocumentListItem } from './DocumentListItem'
 import { makeDocument } from './testData'
 
 describe('DocumentListItem', () => {
-  it('shows the filename, upload date, page count, and chunk count', () => {
+  it('shows the filename, upload date, and chunk count for a completed document', () => {
     render(<DocumentListItem document={makeDocument()} />)
 
     expect(screen.getByRole('heading', { name: 'report.pdf' })).toBeInTheDocument()
-    expect(screen.getByText('Nov 28, 2026')).toHaveAttribute('dateTime', '2026-11-28T12:00:00Z')
-    expect(screen.getByText('12 pages')).toBeInTheDocument()
+    expect(screen.getByText('Nov 28, 2026')).toHaveAttribute(
+      'dateTime',
+      '2026-11-28T12:00:00.123456Z',
+    )
     expect(screen.getByText('34 chunks')).toBeInTheDocument()
   })
 
-  it('uses singular words for a count of 1', () => {
-    render(<DocumentListItem document={makeDocument({ page_count: 1, chunk_count: 1 })} />)
+  it('uses the singular word for 1 chunk', () => {
+    render(<DocumentListItem document={makeDocument({ chunk_count: 1 })} />)
 
-    expect(screen.getByText('1 page')).toBeInTheDocument()
     expect(screen.getByText('1 chunk')).toBeInTheDocument()
   })
 
-  it('omits counts that are not available yet', () => {
-    render(
-      <DocumentListItem
-        document={makeDocument({ status: 'processing', page_count: null, chunk_count: null })}
-      />,
-    )
+  it('omits the upload date when the backend has none', () => {
+    render(<DocumentListItem document={makeDocument({ created_at: null })} />)
 
-    expect(screen.queryByText(/pages?$/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/chunks?$/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Uploaded')).not.toBeInTheDocument()
   })
 
   it('shows the full filename on hover for long names', () => {
@@ -50,15 +46,29 @@ describe('DocumentListItem', () => {
     expect(screen.getByText(label, { selector: 'span' })).toBeInTheDocument()
   })
 
-  it('explains what to do when processing failed', () => {
-    render(<DocumentListItem document={makeDocument({ status: 'failed' })} />)
+  it.each<[DocumentStatus, string]>([
+    ['uploaded', "This file hasn't been processed."],
+    ['processing', "Processing hasn't finished."],
+    ['failed', 'Processing failed. Try uploading this file again.'],
+  ])('explains status "%s"', (status, note) => {
+    render(<DocumentListItem document={makeDocument({ status })} />)
 
-    expect(screen.getByText(/Try uploading this file again/)).toBeInTheDocument()
+    expect(screen.getByText(note)).toBeInTheDocument()
   })
 
-  it('does not show the failure message for other statuses', () => {
+  it.each<DocumentStatus>(['uploaded', 'processing', 'failed'])(
+    'never shows "Ready" or a chunk count for status "%s"',
+    (status) => {
+      render(<DocumentListItem document={makeDocument({ status, chunk_count: 3 })} />)
+
+      expect(screen.queryByText('Ready')).not.toBeInTheDocument()
+      expect(screen.queryByText(/chunks?$/)).not.toBeInTheDocument()
+    },
+  )
+
+  it('shows no status note for a completed document', () => {
     render(<DocumentListItem document={makeDocument({ status: 'completed' })} />)
 
-    expect(screen.queryByText(/Processing failed/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/processed|finished|failed/i)).not.toBeInTheDocument()
   })
 })
