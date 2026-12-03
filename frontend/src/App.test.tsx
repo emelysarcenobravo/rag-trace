@@ -33,7 +33,7 @@ describe('App routing', () => {
     renderAppAt('/ask')
 
     expectAskPage()
-    expect(screen.getByRole('textbox', { name: 'Question' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toBeInTheDocument()
   })
 
   it('shows the Documents page at /documents', () => {

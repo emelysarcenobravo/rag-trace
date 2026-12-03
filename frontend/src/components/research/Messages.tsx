@@ -1,0 +1,95 @@
+import { Bot, CircleAlert, RotateCw, User } from 'lucide-react'
+import type { ReactNode } from 'react'
+import type { ConversationTurn } from '../../hooks/useConversation'
+import { Button } from '../ui'
+import { AnswerText } from './AnswerText'
+import { CitationList } from './CitationList'
+import { RetrievedSources } from './RetrievedSources'
+import { ThinkingIndicator } from './ThinkingIndicator'
+
+/** The round icon shown next to each message. */
+function Avatar({ children, tone }: { children: ReactNode; tone: 'user' | 'assistant' }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={
+        tone === 'user'
+          ? 'flex size-8 shrink-0 items-center justify-center rounded-full bg-line text-ink-muted'
+          : 'flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white'
+      }
+    >
+      {children}
+    </div>
+  )
+}
+
+/** The user's question, aligned to the right like a chat message. */
+export function UserMessage({ question }: { question: string }) {
+  return (
+    <div className="flex justify-end gap-3">
+      <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-600 px-4 py-2.5 text-sm text-white sm:max-w-[75%]">
+        <span className="sr-only">You asked: </span>
+        {/* pre-wrap keeps the user's line breaks; break-words wraps long URLs. */}
+        <p className="break-words whitespace-pre-wrap">{question}</p>
+      </div>
+      <Avatar tone="user">
+        <User className="size-4" />
+      </Avatar>
+    </div>
+  )
+}
+
+export interface AssistantMessageProps {
+  turn: ConversationTurn
+  onRetry: (turnId: string) => void
+}
+
+/** RagTrace's reply: a loading indicator, an error with retry, or the answer with sources. */
+export function AssistantMessage({ turn, onRetry }: AssistantMessageProps) {
+  const { id, response } = turn
+
+  return (
+    <div className="flex gap-3">
+      <Avatar tone="assistant">
+        <Bot className="size-4" />
+      </Avatar>
+
+      <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3 shadow-sm">
+        <span className="sr-only">RagTrace answered: </span>
+
+        {response.status === 'loading' && <ThinkingIndicator />}
+
+        {response.status === 'error' && (
+          <div role="alert" className="flex flex-col items-start gap-3">
+            <p className="flex items-start gap-2 text-sm text-danger-700">
+              <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              {response.error}
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<RotateCw className="size-3.5" />}
+              onClick={() => onRetry(id)}
+            >
+              Try again
+            </Button>
+          </div>
+        )}
+
+        {response.status === 'success' && (
+          <div className="flex flex-col gap-4">
+            <AnswerText
+              turnId={id}
+              answer={response.data.answer}
+              citedSources={new Set(response.data.citations.map((citation) => citation.source))}
+            />
+            {response.data.citations.length > 0 && (
+              <CitationList turnId={id} citations={response.data.citations} />
+            )}
+            <RetrievedSources sources={response.data.sources} />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

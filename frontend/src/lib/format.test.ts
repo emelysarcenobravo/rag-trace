@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCount, formatDate } from './format'
+import { formatCount, formatDate, formatPage, formatSimilarity } from './format'
 
 describe('formatDate', () => {
   it('formats an ISO timestamp as a short date', () => {
@@ -24,5 +24,26 @@ describe('formatCount', () => {
 
   it('accepts an irregular plural and adds thousands separators', () => {
     expect(formatCount(1500, 'entry', 'entries')).toBe('1,500 entries')
+  })
+})
+
+describe('formatPage', () => {
+  it('formats a page number', () => {
+    expect(formatPage(4)).toBe('Page 4')
+  })
+
+  it('says when the page was not recorded', () => {
+    expect(formatPage(null)).toBe('Page not recorded')
+  })
+})
+
+describe('formatSimilarity', () => {
+  it('rounds to a whole percentage', () => {
+    expect(formatSimilarity(0.823)).toBe('82% match')
+  })
+
+  it('clamps values outside 0–1', () => {
+    expect(formatSimilarity(-0.1)).toBe('0% match')
+    expect(formatSimilarity(1.2)).toBe('100% match')
   })
 })
