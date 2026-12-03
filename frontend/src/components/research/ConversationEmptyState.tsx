@@ -1,4 +1,6 @@
-import { MessageCircleQuestion } from 'lucide-react'
+import { FileText, MessageCircleQuestion } from 'lucide-react'
+import { Link } from 'react-router'
+import { ROUTES } from '../layout/navigation'
 import { Card, EmptyState } from '../ui'
 
 const EXAMPLE_QUESTIONS = [
@@ -10,10 +12,35 @@ const EXAMPLE_QUESTIONS = [
 export interface ConversationEmptyStateProps {
   /** Called with an example question so the page can put it in the question box. */
   onPickExample: (question: string) => void
+  /**
+   * False when the backend confirmed there are no processed documents. Then
+   * there's nothing to search, so we point to the Documents page instead.
+   */
+  hasReadyDocuments: boolean
 }
 
 /** Shown before the first question: what to do, plus clickable example questions. */
-export function ConversationEmptyState({ onPickExample }: ConversationEmptyStateProps) {
+export function ConversationEmptyState({ onPickExample, hasReadyDocuments }: ConversationEmptyStateProps) {
+  if (!hasReadyDocuments) {
+    return (
+      <Card>
+        <EmptyState
+          icon={<FileText className="size-6" />}
+          title="No documents to search yet"
+          description="Answers come from your uploaded PDFs. Add a document and wait for it to show as Ready, then ask your question here."
+          action={
+            <Link
+              to={ROUTES.documents}
+              className="text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            >
+              Go to Documents
+            </Link>
+          }
+        />
+      </Card>
+    )
+  }
+
   return (
     <Card>
       <EmptyState

@@ -1,31 +1,40 @@
-import { Info, SquarePen } from 'lucide-react'
+import { SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { listDocuments } from '../api/documents'
+import { askQuestion } from '../api/questions'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Conversation } from '../components/research/Conversation'
 import { ConversationEmptyState } from '../components/research/ConversationEmptyState'
+import { ALL_DOCUMENTS, DocumentScopeSelect } from '../components/research/DocumentScopeSelect'
 import { QuestionForm } from '../components/research/QuestionForm'
 import { Button } from '../components/ui'
-import { useConversation, type QuestionAsker } from '../hooks/useConversation'
-import { getMockAsker, parseMockAskScenario } from '../mocks/questions'
+import { useConversation, type DocumentScope } from '../hooks/useConversation'
+import { useDocuments } from '../hooks/useDocuments'
 
-export interface AskPageProps {
-  /** Lets tests supply their own asker. Defaults to the mock asker for now. */
-  asker?: QuestionAsker
-}
+export function AskPage() {
+  // Both functions are defined at module level, so the hooks get stable references.
+  const { turns, ask, retry, clear, isAsking } = useConversation(askQuestion)
+  const { state: documents } = useDocuments(listDocuments)
 
-export function AskPage({ asker }: AskPageProps) {
-  // TEMPORARY: mock answers. ?mock=error or ?mock=no-results previews those states.
-  // Replaced by a real POST /questions/ask call in the integration milestone.
-  const [searchParams] = useSearchParams()
-  const mockAsker = getMockAsker(parseMockAskScenario(searchParams.get('mock')))
-
-  const { turns, ask, retry, clear, isAsking } = useConversation(asker ?? mockAsker)
   const [draft, setDraft] = useState('')
+  const [selectedDocumentId, setSelectedDocumentId] = useState(ALL_DOCUMENTS)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
+  const readyDocuments =
+    documents.status === 'success'
+      ? documents.data.filter((document) => document.status === 'completed')
+      : []
+
+  // Only claim "no documents" when the backend has actually confirmed it.
+  const hasReadyDocuments = documents.status !== 'success' || readyDocuments.length > 0
+
   function handleSubmit(question: string) {
-    ask(question)
+    const selected = readyDocuments.find((document) => document.id === selectedDocumentId)
+    const scope: DocumentScope | undefined = selected
+      ? { documentId: selected.id, filename: selected.filename }
+      : undefined
+
+    ask(question, scope)
     setDraft('')
   }
 
@@ -59,23 +68,25 @@ export function AskPage({ asker }: AskPageProps) {
         )}
       </div>
 
-      <p
-        role="note"
-        className="mb-6 flex items-start gap-2 rounded-lg border border-warning-700/20 bg-warning-50 px-3 py-2 text-xs text-warning-700"
-      >
-        <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-        Preview: answers are sample responses. Asking real questions about your documents is
-        coming in a later update.
-      </p>
-
       {turns.length === 0 ? (
-        <ConversationEmptyState onPickExample={handlePickExample} />
+        <ConversationEmptyState
+          onPickExample={handlePickExample}
+          hasReadyDocuments={hasReadyDocuments}
+        />
       ) : (
         <Conversation turns={turns} onRetry={retry} />
       )}
 
       {/* Sticks to the bottom of the screen so the question box is always in reach. */}
-      <div className="sticky bottom-0 -mx-4 mt-6 border-t border-line bg-canvas/95 px-4 pt-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky bottom-0 -mx-4 mt-6 flex flex-col gap-3 border-t border-line bg-canvas/95 px-4 pt-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="sm:max-w-xs">
+          <DocumentScopeSelect
+            documents={documents}
+            value={selectedDocumentId}
+            onChange={setSelectedDocumentId}
+            disabled={isAsking}
+          />
+        </div>
         <QuestionForm
           value={draft}
           onChange={setDraft}

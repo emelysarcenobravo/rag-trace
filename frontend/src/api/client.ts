@@ -30,6 +30,15 @@ export class ApiError extends Error {
   }
 }
 
+/** Request options for sending `data` as a JSON POST body. */
+export function jsonPost(data: unknown): RequestInit {
+  return {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  }
+}
+
 /** Builds a full backend URL from a path such as "/documents". */
 export function apiUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
