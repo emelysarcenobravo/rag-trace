@@ -101,6 +101,33 @@ describe('useConversation', () => {
     expect(asker).toHaveBeenNthCalledWith(2, { question: 'Why?' })
   })
 
+  it('sends document_id and stores the scope when a document is chosen', async () => {
+    const asker = vi.fn<QuestionAsker>(() => Promise.resolve(makeAnswer()))
+    const { result } = renderHook(() => useConversation(asker))
+    const scope = { documentId: 'doc-1', filename: 'report.pdf' }
+
+    act(() => result.current.ask('Why?', scope))
+
+    expect(asker).toHaveBeenCalledWith({ question: 'Why?', document_id: 'doc-1' })
+    expect(result.current.turns[0].scope).toEqual(scope)
+    await waitFor(() => expect(result.current.isAsking).toBe(false))
+  })
+
+  it('retry() keeps the original document scope', async () => {
+    const asker = vi
+      .fn<QuestionAsker>()
+      .mockRejectedValueOnce(new Error('Temporary failure.'))
+      .mockResolvedValueOnce(makeAnswer())
+    const { result } = renderHook(() => useConversation(asker))
+
+    act(() => result.current.ask('Why?', { documentId: 'doc-1', filename: 'report.pdf' }))
+    await waitFor(() => expect(result.current.turns[0].response.status).toBe('error'))
+    act(() => result.current.retry('turn-1'))
+
+    expect(asker).toHaveBeenNthCalledWith(2, { question: 'Why?', document_id: 'doc-1' })
+    await waitFor(() => expect(result.current.isAsking).toBe(false))
+  })
+
   it('keeps each turn separate when there are several questions', async () => {
     const asker = vi.fn<QuestionAsker>(({ question }) =>
       Promise.resolve(makeAnswer({ answer: `Answer to ${question}` })),

@@ -1,6 +1,6 @@
-import { Bot, CircleAlert, RotateCw, User } from 'lucide-react'
+import { Bot, CircleAlert, FileText, RotateCw, User } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { ConversationTurn } from '../../hooks/useConversation'
+import type { ConversationTurn, DocumentScope } from '../../hooks/useConversation'
 import { Button } from '../ui'
 import { AnswerText } from './AnswerText'
 import { CitationList } from './CitationList'
@@ -23,14 +23,30 @@ function Avatar({ children, tone }: { children: ReactNode; tone: 'user' | 'assis
   )
 }
 
+export interface UserMessageProps {
+  question: string
+  /** The document this question was limited to, if any. */
+  scope?: DocumentScope
+}
+
 /** The user's question, aligned to the right like a chat message. */
-export function UserMessage({ question }: { question: string }) {
+export function UserMessage({ question, scope }: UserMessageProps) {
   return (
     <div className="flex justify-end gap-3">
-      <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-600 px-4 py-2.5 text-sm text-white sm:max-w-[75%]">
-        <span className="sr-only">You asked: </span>
-        {/* pre-wrap keeps the user's line breaks; break-words wraps long URLs. */}
-        <p className="break-words whitespace-pre-wrap">{question}</p>
+      <div className="flex max-w-[85%] flex-col items-end gap-1 sm:max-w-[75%]">
+        <div className="rounded-2xl rounded-tr-sm bg-brand-600 px-4 py-2.5 text-sm text-white">
+          <span className="sr-only">You asked: </span>
+          {/* pre-wrap keeps the user's line breaks; break-words wraps long URLs. */}
+          <p className="break-words whitespace-pre-wrap">{question}</p>
+        </div>
+        {scope && (
+          <p className="flex max-w-full items-center gap-1 text-xs text-ink-subtle">
+            <FileText aria-hidden="true" className="size-3 shrink-0" />
+            <span className="truncate" title={scope.filename}>
+              Searched in: {scope.filename}
+            </span>
+          </p>
+        )}
       </div>
       <Avatar tone="user">
         <User className="size-4" />

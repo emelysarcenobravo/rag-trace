@@ -30,7 +30,7 @@ export function Conversation({ turns, onRetry }: ConversationProps) {
             ref={index === turns.length - 1 ? lastTurnRef : undefined}
             className="flex scroll-mt-20 flex-col gap-4"
           >
-            <UserMessage question={turn.question} />
+            <UserMessage question={turn.question} scope={turn.scope} />
             <AssistantMessage turn={turn} onRetry={onRetry} />
           </li>
         ))}

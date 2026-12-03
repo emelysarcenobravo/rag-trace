@@ -2,13 +2,22 @@ import { useCallback, useRef, useState } from 'react'
 import type { AsyncState } from '../types/async'
 import type { AskQuestionRequest, AskQuestionResponse } from '../types/question'
 
-/** Any function that answers a question: mock responses today, the backend later. */
+/** Any function that answers a question (askQuestion in the app; fakes in tests). */
 export type QuestionAsker = (request: AskQuestionRequest) => Promise<AskQuestionResponse>
+
+/** Limits a question to one document. */
+export interface DocumentScope {
+  documentId: string
+  /** Shown next to the question, e.g. "Searched in: report.pdf". */
+  filename: string
+}
 
 /** One question and the state of its answer. */
 export interface ConversationTurn {
   id: string
   question: string
+  /** The document searched, or undefined for all documents. */
+  scope?: DocumentScope
   response: AsyncState<AskQuestionResponse>
 }
 
@@ -37,8 +46,12 @@ export function useConversation(asker: QuestionAsker) {
   )
 
   const sendQuestion = useCallback(
-    (id: string, question: string) => {
-      asker({ question }).then(
+    (id: string, question: string, scope?: DocumentScope) => {
+      const request: AskQuestionRequest = scope
+        ? { question, document_id: scope.documentId }
+        : { question }
+
+      asker(request).then(
         (data) => setResponse(id, { status: 'success', data }),
         (error: unknown) =>
           setResponse(id, {
@@ -51,13 +64,16 @@ export function useConversation(asker: QuestionAsker) {
   )
 
   const ask = useCallback(
-    (question: string) => {
+    (question: string, scope?: DocumentScope) => {
       const trimmed = question.trim()
       if (!trimmed) return
 
       const id = `turn-${nextId.current++}`
-      setTurns((current) => [...current, { id, question: trimmed, response: { status: 'loading' } }])
-      sendQuestion(id, trimmed)
+      setTurns((current) => [
+        ...current,
+        { id, question: trimmed, scope, response: { status: 'loading' } },
+      ])
+      sendQuestion(id, trimmed, scope)
     },
     [sendQuestion],
   )
@@ -68,7 +84,8 @@ export function useConversation(asker: QuestionAsker) {
       if (!turn) return
 
       setResponse(id, { status: 'loading' })
-      sendQuestion(id, turn.question)
+      // Retry with the same document scope as the original question.
+      sendQuestion(id, turn.question, turn.scope)
     },
     [turns, setResponse, sendQuestion],
   )
