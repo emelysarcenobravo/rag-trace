@@ -32,6 +32,19 @@ communication with Anthropic.
 The dev server uses port 5173 because the backend's CORS configuration allows
 `http://localhost:5173`.
 
+## Pages
+
+| URL           | Page                               |
+| ------------- | ---------------------------------- |
+| `/`           | Redirects to `/ask`                |
+| `/ask`        | Ask questions about your documents |
+| `/documents`  | Manage uploaded documents          |
+| anything else | Page not found                     |
+
+Routing uses React Router. When deploying, the host must serve `index.html` for every
+path (an "SPA fallback") so that opening `/documents` directly works. The Vite dev and
+preview servers already do this.
+
 ## Folder structure
 
 ```

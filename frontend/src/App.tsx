@@ -1,18 +1,26 @@
+import { Navigate, Route, Routes } from 'react-router'
+import { AppShell } from './components/layout/AppShell'
+import { ROUTES } from './components/layout/navigation'
+import { AskPage } from './pages/AskPage'
+import { DocumentsPage } from './pages/DocumentsPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+
+/**
+ * Maps URLs to pages. Every page renders inside AppShell (top bar + sidebar).
+ * The router itself (BrowserRouter) is set up in main.tsx so tests can supply
+ * their own router (MemoryRouter) with any starting URL.
+ */
 function App() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6">
-          <h1 className="text-xl font-semibold tracking-tight">RagTrace</h1>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <p className="text-slate-600">
-          Ask questions about your PDF documents and get answers with source citations.
-        </p>
-      </main>
-    </div>
+    <Routes>
+      <Route element={<AppShell />}>
+        {/* "replace" swaps "/" out of history so Back doesn't bounce to it. */}
+        <Route index element={<Navigate to={ROUTES.ask} replace />} />
+        <Route path={ROUTES.ask} element={<AskPage />} />
+        <Route path={ROUTES.documents} element={<DocumentsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   )
 }
 
