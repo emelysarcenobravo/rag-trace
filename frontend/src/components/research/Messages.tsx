@@ -99,10 +99,12 @@ export function AssistantMessage({ turn, onRetry }: AssistantMessageProps) {
               answer={response.data.answer}
               citedSources={new Set(response.data.citations.map((citation) => citation.source))}
             />
-            {response.data.citations.length > 0 && (
-              <CitationList turnId={id} citations={response.data.citations} />
-            )}
-            <RetrievedSources sources={response.data.sources} />
+            <CitationList
+              turnId={id}
+              citations={response.data.citations}
+              sources={response.data.sources}
+            />
+            <RetrievedSources sources={response.data.sources} citations={response.data.citations} />
           </div>
         )}
       </div>
