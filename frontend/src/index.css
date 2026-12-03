@@ -1,1 +1,52 @@
 @import 'tailwindcss';
+
+/*
+ * RagTrace design tokens.
+ *
+ * Each variable in @theme becomes a Tailwind utility. For example,
+ * --color-brand-600 enables bg-brand-600, text-brand-600, border-brand-600, ...
+ *
+ * Components use these semantic names (brand, ink, line, surface) instead of raw
+ * palette colors, so the whole app's look can be adjusted from this one place.
+ */
+@theme {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  /* Brand: primary actions, active navigation, focus rings */
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+
+  /* Surfaces: page background and raised panels */
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+
+  /* Borders and dividers */
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+
+  /* Text ("ink"). All three pass WCAG AA contrast on white and canvas. */
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748b;
+
+  /* Status colors */
+  --color-danger-50: #fef2f2;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+  --color-success-50: #f0fdf4;
+  --color-success-700: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-700: #b45309;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+}
