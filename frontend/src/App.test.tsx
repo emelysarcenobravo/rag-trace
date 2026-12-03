@@ -40,7 +40,7 @@ describe('App routing', () => {
     renderAppAt('/documents')
 
     expectDocumentsPage()
-    expect(screen.getByText('No documents yet')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Your documents' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Documents' })).toHaveAttribute('aria-current', 'page')
   })
 
