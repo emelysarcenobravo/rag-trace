@@ -11,12 +11,15 @@ def answer_question(
     document_id: UUID | None = None,
 ) -> dict:
     """
-    Retrieve relevant document chunks and generate an answer.
+    Retrieve relevant document chunks and generate an answer with citations.
     """
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
     if top_k is None:
             top_k = get_retrieval_top_k()
+
+    if top_k is None:
+        top_k = get_retrieval_top_k()
 
     results = search_documents(
         query=question,
@@ -30,6 +33,7 @@ def answer_question(
                 "I couldn't find relevant information "
                 "in the available documents."
             ),
+            "citations": [],
             "sources": [],
         }
 
@@ -45,28 +49,62 @@ def answer_question(
 
     context = "\n\n".join(context_parts)
 
-    answer = generate_answer(
+    answer_result = generate_answer(
         question=question,
         context=context,
     )
 
+    answer = answer_result["answer"]
+    citation_numbers = answer_result["citations"]
+
+    citations = []
+
+    for source_number in citation_numbers:
+        if (
+            isinstance(source_number, bool)
+            or not isinstance(source_number, int)
+            or source_number < 1
+            or source_number > len(results)
+        ):
+            raise ValueError(
+                "Claude cited a source that was not retrieved."
+            )
+
+        result = results[source_number - 1]
+
+        quote = result["content"][:300].rstrip()
+        if len(result["content"]) > 300:
+            quote += "..."
+
+        citations.append(
+            {
+                "source": source_number,
+                "chunk_id": result["chunk_id"],
+                "document_id": result["document_id"],
+                "filename": result["filename"],
+                "page_number": result["page_number"],
+                "quote": quote,
+            }
+        )
+
     sources = [
-    {
-        "chunk_id": result["chunk_id"],
-        "document_id": result["document_id"],
-        "filename": result["filename"],
-        "page_number": result["page_number"],
-        "excerpt": (
-            result["content"][:300].rstrip() + "..."
-            if len(result["content"]) > 300
-            else result["content"]
-        ),
-        "similarity": result["similarity"],
-    }
-    for result in results
-]
+        {
+            "chunk_id": result["chunk_id"],
+            "document_id": result["document_id"],
+            "filename": result["filename"],
+            "page_number": result["page_number"],
+            "excerpt": (
+                result["content"][:300].rstrip() + "..."
+                if len(result["content"]) > 300
+                else result["content"]
+            ),
+            "similarity": result["similarity"],
+        }
+        for result in results
+    ]
 
     return {
         "answer": answer,
+        "citations": citations,
         "sources": sources,
     }

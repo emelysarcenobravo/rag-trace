@@ -29,12 +29,25 @@ def test_answer_question():
         ) as mock_search,
         patch(
             "app.services.rag_service.generate_answer",
-            return_value="RagTrace uses semantic retrieval.",
+            return_value={
+                "answer": "RagTrace uses semantic retrieval. [1]",
+                "citations": [1],
+            },
         ) as mock_generate,
     ):
         result = answer_question("What retrieval method does RagTrace use?")
 
     assert result["answer"] == (
+        "RagTrace uses semantic retrieval. [1]"
+    )
+
+    assert len(result["citations"]) == 1
+    assert result["citations"][0]["source"] == 1
+    assert result["citations"][0]["chunk_id"] == chunk_id
+    assert result["citations"][0]["document_id"] == document_id
+    assert result["citations"][0]["filename"] == "research.pdf"
+    assert result["citations"][0]["page_number"] == 3
+    assert result["citations"][0]["quote"] == (
         "RagTrace uses semantic retrieval."
     )
 
@@ -44,7 +57,7 @@ def test_answer_question():
     assert result["sources"][0]["chunk_id"] == chunk_id
     assert result["sources"][0]["similarity"] == 0.95
     assert result["sources"][0]["excerpt"] == (
-    "RagTrace uses semantic retrieval."
+        "RagTrace uses semantic retrieval."
     )
 
     mock_search.assert_called_once()
@@ -73,6 +86,7 @@ def test_answer_question_no_results():
         "I couldn't find relevant information "
         "in the available documents."
     )
+    assert result["citations"] == []
     assert result["sources"] == []
 
     mock_generate.assert_not_called()
@@ -86,6 +100,7 @@ def test_answer_question_empty_query():
 def test_answer_question_whitespace_query():
     with pytest.raises(ValueError, match="Question cannot be empty"):
         answer_question("   ")
+
 
 def test_answer_question_truncates_long_excerpts():
     long_content = "A" * 400
@@ -109,7 +124,10 @@ def test_answer_question_truncates_long_excerpts():
         ),
         patch(
             "app.services.rag_service.generate_answer",
-            return_value="Test answer.",
+            return_value={
+                "answer": "Test answer.",
+                "citations": [],
+            },
         ),
     ):
         result = answer_question("What does the document say?")
@@ -166,3 +184,36 @@ def test_answer_question_uses_explicit_top_k():
         top_k=2,
         document_id=None,
     )
+
+
+def test_answer_question_rejects_unknown_citation():
+    mock_results = [
+        {
+            "chunk_id": str(uuid4()),
+            "document_id": str(uuid4()),
+            "filename": "research.pdf",
+            "content": "RagTrace uses semantic retrieval.",
+            "page_number": 3,
+            "chunk_index": 0,
+            "similarity": 0.95,
+        }
+    ]
+
+    with (
+        patch(
+            "app.services.rag_service.search_documents",
+            return_value=mock_results,
+        ),
+        patch(
+            "app.services.rag_service.generate_answer",
+            return_value={
+                "answer": "RagTrace uses semantic retrieval. [2]",
+                "citations": [2],
+            },
+        ),
+        pytest.raises(
+            ValueError,
+            match="source that was not retrieved",
+        ),
+    ):
+        answer_question("What retrieval method does RagTrace use?")
