@@ -20,5 +20,5 @@ def get_retrieval_top_k() -> int:
         raise ValueError(
             "RETRIEVAL_TOP_K must be greater than zero."
         )
-
+        
     return top_k

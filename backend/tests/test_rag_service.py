@@ -186,7 +186,6 @@ def test_answer_question_uses_explicit_top_k():
     )
 
 
-
 def test_answer_question_rejects_unknown_citation():
     mock_results = [
         {

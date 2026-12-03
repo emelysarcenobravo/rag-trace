@@ -15,6 +15,8 @@ def answer_question(
     """
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
+    if top_k is None:
+            top_k = get_retrieval_top_k()
 
     if top_k is None:
         top_k = get_retrieval_top_k()
