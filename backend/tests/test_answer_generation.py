@@ -160,3 +160,36 @@ def test_generate_answer_rejects_invalid_response_data(
                 question="What does the document say?",
                 context="[Source 1]\nContent: Example.",
             )
+
+
+def test_generate_answer_asks_for_bold_key_phrases_only():
+    mock_response = MagicMock()
+    mock_response.content = [
+        MagicMock(
+            type="text",
+            text=json.dumps({"answer": "**Education** matters [1].", "citations": [1]}),
+        )
+    ]
+
+    with (
+        patch("app.services.answer_generation.anthropic.Anthropic") as mock_client,
+        patch.dict(
+            "os.environ",
+            {
+                "ANTHROPIC_API_KEY": "test-key",
+                "ANTHROPIC_MODEL": "claude-sonnet-5",
+            },
+        ),
+    ):
+        mock_client.return_value.messages.create.return_value = mock_response
+
+        result = generate_answer(
+            question="Why does education matter?",
+            context="[Source 1]\nPage: 2\nContent: Education matters.",
+        )
+
+    system_prompt = mock_client.return_value.messages.create.call_args.kwargs["system"]
+    assert "**double asterisks**" in system_prompt
+    assert "Do not use any other Markdown formatting." in system_prompt
+    # Bold markers are passed through unchanged for the frontend to render.
+    assert result["answer"] == "**Education** matters [1]."

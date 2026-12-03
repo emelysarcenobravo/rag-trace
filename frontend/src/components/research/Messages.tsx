@@ -4,6 +4,7 @@ import type { ConversationTurn, DocumentScope } from '../../hooks/useConversatio
 import { Button } from '../ui'
 import { AnswerText } from './AnswerText'
 import { CitationList } from './CitationList'
+import { extractSearchTerms } from './highlightTerms'
 import { RetrievedSources } from './RetrievedSources'
 import { ThinkingIndicator } from './ThinkingIndicator'
 
@@ -63,6 +64,7 @@ export interface AssistantMessageProps {
 /** RagTrace's reply: a loading indicator, an error with retry, or the answer with sources. */
 export function AssistantMessage({ turn, onRetry }: AssistantMessageProps) {
   const { id, response } = turn
+  const terms = extractSearchTerms(turn.question)
 
   return (
     <div className="flex gap-3">
@@ -103,8 +105,13 @@ export function AssistantMessage({ turn, onRetry }: AssistantMessageProps) {
               turnId={id}
               citations={response.data.citations}
               sources={response.data.sources}
+              terms={terms}
             />
-            <RetrievedSources sources={response.data.sources} citations={response.data.citations} />
+            <RetrievedSources
+              sources={response.data.sources}
+              citations={response.data.citations}
+              terms={terms}
+            />
           </div>
         )}
       </div>

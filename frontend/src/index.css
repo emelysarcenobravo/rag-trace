@@ -43,6 +43,9 @@
   --color-success-700: #15803d;
   --color-warning-50: #fffbeb;
   --color-warning-700: #b45309;
+
+  /* Marks the question's words inside source passages. */
+  --color-highlight: #fef08a;
 }
 
 @layer base {

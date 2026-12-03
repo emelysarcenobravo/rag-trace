@@ -99,6 +99,9 @@ def answer_question(
                 else result["content"]
             ),
             "similarity": result["similarity"],
+            # The whole passage, so the reader can check the full context
+            # behind the 300-character excerpt.
+            "content": result["content"],
         }
         for result in results
     ]

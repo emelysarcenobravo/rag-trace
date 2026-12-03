@@ -38,6 +38,8 @@ export interface Source {
   excerpt: string
   /** Cosine similarity between the question and the passage (higher = closer). */
   similarity: number
+  /** The whole passage. Optional so an older backend without it still works. */
+  content?: string
 }
 
 export interface AskQuestionResponse {

@@ -1,11 +1,18 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Citation, Source } from '../../types/question'
 import { CitationList } from './CitationList'
 import { makeCitation, makeSource } from './testData'
 
-function renderList(citations: Citation[], sources: Source[] = [makeSource()]) {
-  return render(<CitationList turnId="turn-1" citations={citations} sources={sources} />)
+function renderList(
+  citations: Citation[],
+  sources: Source[] = [makeSource()],
+  terms: string[] = [],
+) {
+  return render(
+    <CitationList turnId="turn-1" citations={citations} sources={sources} terms={terms} />,
+  )
 }
 
 function cards() {
@@ -40,6 +47,30 @@ describe('CitationList', () => {
     ])
 
     expect(cards().map((card) => card.id)).toEqual(['turn-1-source-1', 'turn-1-source-3'])
+  })
+
+  it('expands to the full passage from the matching retrieved source', async () => {
+    const user = userEvent.setup()
+    const full = 'Revenue increased 12% year over year. Most of the growth came from Europe.'
+    renderList([makeCitation()], [makeSource({ content: full })])
+
+    const card = cards()[0]
+    const button = within(card).getByRole('button', { name: 'Show full passage' })
+    expect(card).not.toHaveTextContent('Most of the growth came from Europe.')
+
+    await user.click(button)
+
+    expect(card).toHaveTextContent('Most of the growth came from Europe.')
+    expect(within(card).getByRole('button', { name: 'Show less' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+  })
+
+  it("highlights the question's words in the quote", () => {
+    renderList([makeCitation()], [makeSource()], ['revenue'])
+
+    expect(within(cards()[0]).getByText('Revenue').tagName).toBe('MARK')
   })
 
   it('renders nothing when there are no citations', () => {

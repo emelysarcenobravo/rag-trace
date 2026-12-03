@@ -5,8 +5,10 @@ import { CitationCard } from './CitationCard'
 export interface CitationListProps {
   turnId: string
   citations: readonly Citation[]
-  /** Every retrieved passage; used to show each citation's match score. */
+  /** Every retrieved passage; gives each citation its match score and full text. */
   sources: readonly Source[]
+  /** Words from the question to highlight. */
+  terms: readonly string[]
 }
 
 /**
@@ -14,11 +16,11 @@ export interface CitationListProps {
  * evidence for the answer rather than part of it. Sorted by number so they
  * line up with the "[1]", "[2]" markers in the text.
  */
-export function CitationList({ turnId, citations, sources }: CitationListProps) {
+export function CitationList({ turnId, citations, sources, terms }: CitationListProps) {
   if (citations.length === 0) return null
 
   // A citation and its retrieved passage share a chunk_id.
-  const similarityByChunk = new Map(sources.map((source) => [source.chunk_id, source.similarity]))
+  const sourceByChunk = new Map(sources.map((source) => [source.chunk_id, source]))
   const sorted = [...citations].sort((a, b) => a.source - b.source)
 
   return (
@@ -35,7 +37,9 @@ export function CitationList({ turnId, citations, sources }: CitationListProps) 
             key={citation.source}
             turnId={turnId}
             citation={citation}
-            similarity={similarityByChunk.get(citation.chunk_id)}
+            similarity={sourceByChunk.get(citation.chunk_id)?.similarity}
+            fullText={sourceByChunk.get(citation.chunk_id)?.content}
+            terms={terms}
           />
         ))}
       </ol>
