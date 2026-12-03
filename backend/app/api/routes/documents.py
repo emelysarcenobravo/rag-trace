@@ -1,9 +1,11 @@
+from datetime import datetime
 from pathlib import Path
-from typing import Annotated
-from uuid import uuid4
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
 
 import psycopg
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from pydantic import BaseModel
 
 from app.db.database import get_connection
 from app.services.document_ingestion import (
@@ -143,3 +145,58 @@ async def upload_document(
         "chunk_count": ingestion_result["chunk_count"],
         "status": "completed",
     }
+
+
+class DocumentSummary(BaseModel):
+    """
+    A document as listed in the document library.
+    """
+
+    id: UUID
+    filename: str
+    status: Literal["uploaded", "processing", "completed", "failed"]
+    created_at: datetime | None
+    chunk_count: int
+
+
+@router.get("", response_model=list[DocumentSummary])
+def list_documents():
+    """
+    List all documents, newest first, with their processing status
+    and the number of stored chunks.
+    """
+    try:
+        with get_connection() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    documents.id,
+                    documents.filename,
+                    documents.status,
+                    documents.created_at,
+                    COUNT(document_chunks.id) AS chunk_count
+                FROM documents
+                LEFT JOIN document_chunks
+                    ON document_chunks.document_id = documents.id
+                GROUP BY documents.id
+                ORDER BY documents.created_at DESC NULLS LAST, documents.id
+                """
+            )
+            rows = cursor.fetchall()
+
+    except psycopg.Error:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to retrieve documents.",
+        ) from None
+
+    return [
+        DocumentSummary(
+            id=document_id,
+            filename=filename,
+            status=status,
+            created_at=created_at,
+            chunk_count=chunk_count,
+        )
+        for document_id, filename, status, created_at, chunk_count in rows
+    ]
