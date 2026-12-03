@@ -9,8 +9,7 @@ export function makeDocument(overrides: Partial<DocumentSummary> = {}): Document
     id: 'doc-1',
     filename: 'report.pdf',
     status: 'completed',
-    created_at: '2026-11-28T12:00:00Z',
-    page_count: 12,
+    created_at: '2026-11-28T12:00:00.123456Z',
     chunk_count: 34,
     ...overrides,
   }

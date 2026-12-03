@@ -1,21 +1,17 @@
-import { Upload } from 'lucide-react'
-import { useSearchParams } from 'react-router'
+import { RotateCw, Upload } from 'lucide-react'
+import { listDocuments } from '../api/documents'
 import { DocumentLibrary } from '../components/documents/DocumentLibrary'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Button, Card, CardHeader } from '../components/ui'
 import { useDocuments } from '../hooks/useDocuments'
 import { formatCount } from '../lib/format'
-import { getMockDocumentsLoader, parseMockScenario } from '../mocks/documents'
 
 const UPLOAD_HINT = 'PDF files up to 10 MB.'
 
 export function DocumentsPage() {
-  // TEMPORARY: ?mock=empty|loading|error previews each state with mock data.
-  // Replaced by a real API loader in the integration milestone.
-  const [searchParams] = useSearchParams()
-  const loader = getMockDocumentsLoader(parseMockScenario(searchParams.get('mock')))
-
-  const { state, reload } = useDocuments(loader)
+  // listDocuments is defined at module level, so it's the same function on every
+  // render and useDocuments loads once (plus whenever reload() is called).
+  const { state, reload } = useDocuments(listDocuments)
 
   const description =
     state.status === 'success' && state.data.length > 0
@@ -34,9 +30,20 @@ export function DocumentsPage() {
           title="Your documents"
           description={description}
           action={
-            <Button icon={<Upload className="size-4" />} disabled>
-              Upload PDF
-            </Button>
+            <div className="flex gap-2">
+              {/* Statuses only change on the server; Refresh fetches the latest ones. */}
+              <Button
+                variant="secondary"
+                icon={<RotateCw className="size-4" />}
+                onClick={reload}
+                disabled={state.status === 'loading'}
+              >
+                Refresh
+              </Button>
+              <Button icon={<Upload className="size-4" />} disabled>
+                Upload PDF
+              </Button>
+            </div>
           }
         />
         <DocumentLibrary state={state} onRetry={reload} />

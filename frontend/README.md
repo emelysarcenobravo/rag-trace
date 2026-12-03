@@ -14,6 +14,8 @@ npm install
 cp .env.example .env.local   # optional; adjust VITE_API_BASE_URL if needed
 ```
 
+`VITE_API_BASE_URL` is the backend's address. It defaults to `http://localhost:8000`.
+
 `VITE_*` variables are bundled into browser code and are **public**. Never put secrets
 (such as the Anthropic API key) in frontend environment files. The backend handles all
 communication with Anthropic.
@@ -41,8 +43,9 @@ The dev server uses port 5173 because the backend's CORS configuration allows
 | `/documents`  | Manage uploaded documents          |
 | anything else | Page not found                     |
 
-The Documents page currently uses mock data (`src/mocks/documents.ts`). Preview each
-state with `/documents?mock=empty`, `?mock=loading`, or `?mock=error`.
+The Documents page loads real data from the backend (`GET /documents`), so start the
+backend first (see the root README). If it isn't running, the page shows a connection
+error with a "Try again" button.
 
 Routing uses React Router. When deploying, the host must serve `index.html` for every
 path (an "SPA fallback") so that opening `/documents` directly works. The Vite dev and

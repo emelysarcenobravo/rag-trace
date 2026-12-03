@@ -1,15 +1,27 @@
 import { FileText } from 'lucide-react'
+import { cn } from '../../lib/cn'
 import { formatCount, formatDate } from '../../lib/format'
-import type { DocumentSummary } from '../../types/document'
+import type { DocumentStatus, DocumentSummary } from '../../types/document'
 import { DocumentStatusBadge } from './DocumentStatusBadge'
 
 export interface DocumentListItemProps {
   document: DocumentSummary
 }
 
+/**
+ * Extra explanation for statuses other than "completed". Each message only
+ * restates what the backend's status means; it doesn't predict what happens next.
+ */
+const STATUS_NOTES: Partial<Record<DocumentStatus, { text: string; isError: boolean }>> = {
+  uploaded: { text: "This file hasn't been processed.", isError: false },
+  processing: { text: "Processing hasn't finished.", isError: false },
+  failed: { text: 'Processing failed. Try uploading this file again.', isError: true },
+}
+
 /** One document row: icon, filename, status, and metadata. */
 export function DocumentListItem({ document }: DocumentListItemProps) {
-  const { filename, status, created_at, page_count, chunk_count } = document
+  const { filename, status, created_at, chunk_count } = document
+  const note = STATUS_NOTES[status]
 
   return (
     <article className="flex items-start gap-3 px-5 py-4">
@@ -31,19 +43,16 @@ export function DocumentListItem({ document }: DocumentListItemProps) {
 
         {/* A description list (<dl>) pairs each label with its value for screen readers. */}
         <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-subtle">
-          <div className="flex gap-1">
-            <dt>Uploaded</dt>
-            <dd>
-              <time dateTime={created_at}>{formatDate(created_at)}</time>
-            </dd>
-          </div>
-          {page_count !== null && (
-            <div>
-              <dt className="sr-only">Pages</dt>
-              <dd>{formatCount(page_count, 'page')}</dd>
+          {created_at !== null && (
+            <div className="flex gap-1">
+              <dt>Uploaded</dt>
+              <dd>
+                <time dateTime={created_at}>{formatDate(created_at)}</time>
+              </dd>
             </div>
           )}
-          {chunk_count !== null && (
+          {/* Chunk counts are only meaningful once the backend reports processing complete. */}
+          {status === 'completed' && (
             <div>
               <dt className="sr-only">Chunks</dt>
               <dd>{formatCount(chunk_count, 'chunk')}</dd>
@@ -51,9 +60,9 @@ export function DocumentListItem({ document }: DocumentListItemProps) {
           )}
         </dl>
 
-        {status === 'failed' && (
-          <p className="mt-1.5 text-xs text-danger-700">
-            Processing failed. Try uploading this file again.
+        {note && (
+          <p className={cn('mt-1.5 text-xs', note.isError ? 'text-danger-700' : 'text-ink-muted')}>
+            {note.text}
           </p>
         )}
       </div>
