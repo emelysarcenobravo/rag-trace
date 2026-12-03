@@ -1,0 +1,46 @@
+# RagTrace Frontend
+
+React + TypeScript + Vite + Tailwind CSS frontend for RagTrace.
+
+## Requirements
+
+- Node.js 20.19+ or 22.12+ (developed with Node 24)
+
+## Setup
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local   # optional; adjust VITE_API_BASE_URL if needed
+```
+
+`VITE_*` variables are bundled into browser code and are **public**. Never put secrets
+(such as the Anthropic API key) in frontend environment files. The backend handles all
+communication with Anthropic.
+
+## Scripts
+
+| Command              | Description                                      |
+| -------------------- | ------------------------------------------------ |
+| `npm run dev`        | Start the dev server at http://localhost:5173    |
+| `npm test`           | Run tests once with Vitest                       |
+| `npm run test:watch` | Run tests in watch mode                          |
+| `npm run lint`       | Lint with oxlint                                 |
+| `npm run build`      | Type-check and create a production build `dist/` |
+| `npm run preview`    | Serve the production build locally               |
+
+The dev server uses port 5173 because the backend's CORS configuration allows
+`http://localhost:5173`.
+
+## Folder structure
+
+```
+src/
+  api/          # API client and backend request functions
+  components/   # Reusable React components
+  types/        # Shared TypeScript types (e.g. API response shapes)
+  test/         # Test setup
+  App.tsx       # Root component
+  main.tsx      # Entry point
+  index.css     # Tailwind CSS import
+```
