@@ -1,109 +1,88 @@
 # RagTrace
 
-**An AI-powered document research application using Retrieval-Augmented Generation (RAG).**
+RagTrace is a Retrieval-Augmented Generation (RAG) document research application that allows users to upload PDF documents, retrieve relevant information through semantic search, and ask questions using AI-generated answers grounded in document content.
 
-RagTrace is a document research application designed to help users extract information from PDFs and retrieve relevant passages through semantic search. It combines document processing, text chunking, embedding generation, and vector similarity search to build the foundation for AI-powered question answering.
+The backend combines document processing, vector-based retrieval, and Claude-powered answer generation to provide contextual responses with source citations.
 
-The project is being developed as a full-stack application, with an emphasis on learning and implementing backend engineering, machine learning, database systems, and AI integration.
+## Project Status
 
-> **Project status:** Backend development in progress. The core document processing and semantic retrieval components have been implemented. Automated document ingestion and AI-generated responses are planned.
+**Backend MVP implemented.** The core document ingestion and RAG pipeline is functional, including PDF processing, embedding generation, semantic retrieval, Claude answer generation, and source attribution.
 
----
+The project is currently focused on backend reliability, retrieval evaluation, and preparing for frontend development and deployment.
 
-## Table of Contents
+## Features
 
-- [Overview](#overview)
-- [Current Features](#current-features)
-- [Technology Stack](#technology-stack)
-- [System Architecture](#system-architecture)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [Database Setup](#database-setup)
-- [Testing](#testing)
-- [Development Workflow](#development-workflow)
-- [Roadmap](#roadmap)
-
----
-
-## Overview
-
-Researching information across lengthy documents can be time-consuming. RagTrace aims to simplify this process by making document content searchable through semantic retrieval and, eventually, conversational AI.
-
-Rather than relying exclusively on keyword matching, RagTrace uses vector embeddings to represent text semantically. This allows the application to retrieve document passages based on their relevance to a user's query.
-
-The long-term goal is to allow users to upload documents, ask questions in natural language, and receive AI-generated answers supported by references to the original sources.
-
-## Current Features
-
-The following backend components have been implemented:
-
-- **PDF Upload:** API endpoint for uploading PDF documents with file validation.
-- **PDF Text Extraction:** Extracts text and page numbers from uploaded PDFs using PyMuPDF.
-- **Token-Based Text Chunking:** Splits extracted text into manageable chunks using `tiktoken`, with configurable chunk sizes and overlap.
-- **Embedding Generation:** Converts text chunks and search queries into numerical vector representations using Sentence Transformers.
-- **Vector Storage:** Stores document metadata, text chunks, and 384-dimensional embeddings in PostgreSQL using pgvector.
-- **Semantic Retrieval:** Retrieves relevant document passages using cosine similarity, with support for document-specific filtering and configurable result limits.
+- **PDF Upload:** Upload PDF documents through a FastAPI endpoint.
+- **Document Processing:** Extract text and page metadata from uploaded PDFs.
+- **Text Chunking:** Split extracted text into smaller, manageable chunks.
+- **Embedding Generation:** Generate semantic embeddings using Sentence Transformers.
+- **Vector Storage:** Store document chunks and embeddings in PostgreSQL with pgvector.
+- **Semantic Search:** Retrieve relevant document chunks using vector similarity.
+- **Automated Ingestion:** Process uploaded documents through extraction, chunking, embedding, and storage.
+- **AI-Powered Q&A:** Generate answers using Anthropic Claude based on retrieved document context.
+- **Source Citations:** Include source document information, page numbers, and relevant excerpts in responses.
+- **Retrieval Evaluation:** Evaluate retrieval performance using a test dataset and evaluation metrics.
 - **Automated Testing:** Unit and integration tests using pytest.
-- **Continuous Integration:** GitHub Actions workflow for running backend tests and Ruff code quality checks.
+- **Continuous Integration:** GitHub Actions runs automated checks and tests.
 
 ## Technology Stack
 
 | Category | Technologies |
 |---|---|
 | Backend | Python, FastAPI |
-| Machine Learning | Sentence Transformers, PyTorch |
-| Embeddings | `all-MiniLM-L6-v2` |
-| Text Processing | PyMuPDF, tiktoken |
-| Database | PostgreSQL 16, pgvector |
-| Database Driver | psycopg 3 |
+| Database | PostgreSQL, pgvector |
+| Local Database Environment | Supabase CLI, Docker |
+| Document Processing | PyMuPDF |
+| Embeddings | Sentence Transformers, all-MiniLM-L6-v2 |
+| AI / LLM | Anthropic Claude API |
 | Testing | pytest |
 | Code Quality | Ruff |
-| Containerization | Docker, Docker Compose |
-| API Testing | Postman |
 | CI/CD | GitHub Actions |
-| Version Control | Git, GitHub |
+| API Testing | Postman, Swagger UI |
 
-**Planned technologies**
-
-- Frontend: React
-- AI-powered answer generation: Anthropic Claude API
-- Hosted database and authentication: Supabase
+**Planned:** React frontend and cloud deployment.
 
 ## System Architecture
 
-The current backend consists of independently developed services that form the foundation of the document retrieval workflow.
-
-```mermaid
-flowchart TD
-    A[PDF Upload Endpoint] --> B[PDF Text Extraction]
-    B --> C[Text Chunking]
-    C --> D[Embedding Generation]
-    D --> E[PostgreSQL + pgvector]
-    F[User Search Query] --> G[Query Embedding]
-    G --> H[Semantic Retrieval]
-    E --> H
-    H --> I[Relevant Document Chunks]
+```text
+                 PDF Upload
+                     |
+                     v
+             Document Processing
+                     |
+                     v
+               Text Extraction
+                     |
+                     v
+                Text Chunking
+                     |
+                     v
+             Embedding Generation
+                     |
+                     v
+           PostgreSQL + pgvector
+                     |
+                     v
+               User Question
+                     |
+                     v
+              Semantic Search
+                     |
+                     v
+            Relevant Document Chunks
+                     |
+                     v
+              Context Assembly
+                     |
+                     v
+             Anthropic Claude API
+                     |
+                     v
+             Grounded AI Response
+                     |
+                     v
+             Source Citations
 ```
-
-**Current implementation:** The individual processing and retrieval services have been implemented and tested. Connecting the upload endpoint to the complete ingestion workflow is the next development milestone.
-
-### Semantic Retrieval
-
-RagTrace uses cosine similarity to compare a search query's embedding against stored document chunk embeddings.
-
-The embedding model, `sentence-transformers/all-MiniLM-L6-v2`, produces 384-dimensional vectors.
-
-PostgreSQL with pgvector provides vector storage and similarity search capabilities.
-
-Retrieved results include relevant document information such as:
-
-- Original filename
-- Document ID
-- Extracted text
-- Page number
-- Chunk index
-- Similarity score
 
 ## Project Structure
 
@@ -112,275 +91,238 @@ RagTrace/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml
-│
 ├── backend/
 │   ├── app/
 │   │   ├── api/
 │   │   │   └── routes/
-│   │   │       └── documents.py
+│   │   │       ├── documents.py
+│   │   │       └── questions.py
+│   │   ├── core/
+│   │   │   └── config.py
 │   │   ├── db/
 │   │   │   ├── database.py
 │   │   │   └── schema.sql
 │   │   ├── services/
-│   │   │   ├── document_processor.py
+│   │   │   ├── answer_generation.py
 │   │   │   ├── chunking.py
+│   │   │   ├── document_ingestion.py
+│   │   │   ├── document_processor.py
 │   │   │   ├── embeddings.py
-│   │   │   ├── vector_store.py
-│   │   │   └── semantic_search.py
+│   │   │   ├── rag_service.py
+│   │   │   ├── retrieval_evaluation.py
+│   │   │   ├── retrieval_evaluator.py
+│   │   │   ├── semantic_search.py
+│   │   │   └── vector_store.py
+│   │   ├── evaluate_retrieval.py
 │   │   └── main.py
-│   │
 │   ├── tests/
+│   │   ├── fixtures/
+│   │   │   └── retrieval_eval.json
 │   │   ├── integration/
 │   │   │   ├── check_database_connection.py
+│   │   │   ├── test_document_ingestion_integration.py
 │   │   │   ├── test_semantic_search_integration.py
 │   │   │   └── test_vector_store_integration.py
-│   │   ├── test_main.py
-│   │   ├── test_document_processor.py
-│   │   ├── test_chunking.py
-│   │   ├── test_embeddings.py
-│   │   ├── test_vector_store.py
-│   │   └── test_semantic_search.py
-│   │
-│   ├── uploads/
+│   │   └── [unit test files]
 │   ├── requirements.txt
-│   └── .env
-│
-├── docker-compose.yml
-└── README.md
+│   └── .env (local only, not committed)
+├── supabase/
+│   ├── migrations/
+│   │   └── 20261203000000_initial_schema.sql
+│   └── config.jsonc
+├── README.md
+└── docker-compose.yml
 ```
-
-*The structure above reflects the current backend organization. Additional frontend and application components will be added as development progresses.*
 
 ## Getting Started
 
 ### Prerequisites
 
-Install the following before setting up the project:
-
 - Python 3.11
 - Docker Desktop
+- Supabase CLI
 - Git
-- A code editor such as Visual Studio Code
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone <YOUR_GITHUB_REPOSITORY_URL>
 cd RagTrace
 ```
 
-### 2. Start PostgreSQL
+### 2. Start the local Supabase environment
 
-Start the local PostgreSQL database using Docker Compose:
-
-```bash
-docker compose up -d
-```
-
-Verify that the database container is running:
+From the project root:
 
 ```bash
-docker ps
+supabase start
 ```
 
-### 3. Set Up the Python Environment
+Check the local services:
 
-Navigate to the backend directory:
+```bash
+supabase status
+```
+
+The local Supabase environment provides PostgreSQL and pgvector for development.
+
+Supabase Studio is available at:
+
+```text
+http://localhost:54323
+```
+
+The local PostgreSQL database is available on port `54322`.
+
+Apply any pending database migrations:
+
+```bash
+supabase migration up
+```
+
+### 3. Set up the Python environment
+
+From the project root:
 
 ```bash
 cd backend
-```
-
-Create a virtual environment:
-
-```bash
 python3.11 -m venv venv
-```
-
-Activate it:
-
-**macOS / Linux**
-
-```bash
 source venv/bin/activate
 ```
 
 Install dependencies:
 
 ```bash
-python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Configure Environment Variables
+### 4. Configure environment variables
 
 Create a `.env` file inside the `backend/` directory.
 
-Add the following configuration:
-
 ```env
-DATABASE_URL=postgresql://ragtrace:ragtrace_dev_password@localhost:5433/ragtrace
+DATABASE_URL=postgresql://postgres:postgres@localhost:54322/postgres
+
 EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+
+ANTHROPIC_API_KEY=your_anthropic_api_key
+ANTHROPIC_MODEL=your_claude_model
+
+RETRIEVAL_TOP_K=3
 ```
 
-Never commit your `.env` file or expose database credentials in your repository.
+Replace the Anthropic placeholders with your own API key and supported Claude model.
 
-### 5. Initialize the Database
+**Important:** Never commit `.env` or expose API keys. The repository ignores local environment files.
 
-From the `backend/` directory, run:
+### 5. Run the backend
+
+From the `backend/` directory, with the virtual environment activated:
 
 ```bash
-psql "$DATABASE_URL" -f app/db/schema.sql
+uvicorn app.main:app --reload
 ```
 
-This initializes the database schema and enables the pgvector extension.
+The API will run at:
 
-### 6. Verify the Database Connection
-
-Run:
-
-```bash
-PYTHONPATH=. python tests/integration/check_database_connection.py
+```text
+http://127.0.0.1:8000
 ```
 
-A successful connection should display the PostgreSQL version.
+Interactive API documentation:
 
----
-
-## Environment Variables
-
-| Variable | Description |
-|---|---|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `EMBEDDING_MODEL` | Sentence Transformers embedding model |
-
-Additional environment variables will be introduced as AI integration and other application features are developed.
+```text
+http://127.0.0.1:8000/docs
+```
 
 ## Database Setup
 
-RagTrace currently uses PostgreSQL 16 with the pgvector extension.
+RagTrace uses PostgreSQL with the pgvector extension to store document chunks and their embeddings.
 
-The database includes two primary tables:
+The local database is managed through the Supabase CLI and Docker.
 
-### `documents`
+Database schema and migration files:
 
-Stores document metadata, including:
+- `backend/app/db/schema.sql`
+- `supabase/migrations/20261203000000_initial_schema.sql`
 
-- Document ID
-- Original filename
-- File type
-- Storage path
-- Creation timestamp
+The Supabase migration is used to initialize the database in a fresh local environment.
 
-### `document_chunks`
+To stop the local Supabase services, run this command from the project root:
 
-Stores extracted document passages and their associated embeddings, including:
+```bash
+supabase stop
+```
 
-- Chunk ID
-- Document ID
-- Extracted content
-- 384-dimensional embedding
-- Page number
-- Chunk index
-- Creation timestamp
-
-The relationship between these tables allows document chunks to be associated with their original uploaded documents.
-
-An HNSW index using cosine distance supports vector similarity search.
+The local Supabase configuration and default credentials are intended for development only. They should not be exposed publicly or reused in production.
 
 ## Testing
 
-RagTrace uses pytest for unit and integration testing.
-
-### Run the Backend Test Suite
-
-From the `backend/` directory:
+Run the full test suite from the `backend/` directory:
 
 ```bash
-python -m pytest tests/ -v
+python -m pytest -v
 ```
 
-### Run Unit Tests
-
-```bash
-python -m pytest tests/ -v --ignore=tests/integration
-```
-
-### Run Integration Tests
-
-Integration tests require a running PostgreSQL database with the RagTrace schema initialized.
-
-```bash
-python -m pytest tests/integration/ -v
-```
-
-### Run Code Quality Checks
+Run code quality checks:
 
 ```bash
 ruff check app tests
 ```
 
-### Continuous Integration
+Integration tests require the local database to be running.
 
-GitHub Actions automatically runs backend tests and Ruff checks on pushes to `main` and pull requests targeting `main`.
-
-The CI workflow provisions a PostgreSQL instance with pgvector for integration testing.
+GitHub Actions also runs automated checks and tests through the project's CI workflow.
 
 ## Development Workflow
 
-RagTrace follows a feature-branch development workflow.
+RagTrace follows a feature-branch Git workflow:
 
-1. Start from the latest `main` branch.
-2. Create a dedicated feature branch.
-3. Implement the feature and corresponding tests.
-4. Run pytest and Ruff locally.
-5. Commit and push changes.
-6. Open a pull request targeting `main`.
-7. Review CI results before merging.
-
-Example:
-
-```bash
-git switch main
-git pull origin main
-
-git switch -c feat/your-feature-name
-```
+1. Create a feature branch from `main`.
+2. Implement and test the feature.
+3. Run Ruff and pytest.
+4. Commit and push changes.
+5. Open a pull request targeting `main`.
+6. Allow GitHub Actions to run CI checks.
+7. Merge the pull request after successful checks.
 
 ## Roadmap
 
-RagTrace is actively being developed. The following milestones represent the planned direction of the project.
+### Completed
 
-- [x] Backend foundation and database configuration
-- [x] PDF upload endpoint and validation
+- [x] FastAPI backend setup
+- [x] PDF upload endpoint
 - [x] PDF text extraction
-- [x] Token-based text chunking
+- [x] Text chunking
 - [x] Embedding generation
-- [x] PostgreSQL vector storage
+- [x] PostgreSQL and pgvector integration
 - [x] Semantic document retrieval
-- [ ] Automated document ingestion pipeline
-- [ ] Claude-powered question answering
-- [ ] Context-grounded responses
-- [ ] Source citations with document names and page numbers
-- [ ] React frontend
-- [ ] Document library and upload interface
-- [ ] Conversational research interface
-- [ ] Supabase integration
-- [ ] Application deployment
+- [x] Automated document ingestion pipeline
+- [x] Claude-powered question answering
+- [x] Context-grounded answer generation
+- [x] Source citations and page metadata
+- [x] Retrieval evaluation
+- [x] Unit and integration testing
+- [x] GitHub Actions CI
+- [x] Local Supabase development environment and database migrations
 
----
+### In Progress / Planned
+
+- [ ] React frontend
+- [ ] Document upload and management interface
+- [ ] Interactive question-and-answer interface
+- [ ] Cloud database and backend deployment
+- [ ] Production configuration and security
+- [ ] End-to-end application testing
 
 ## Project Goals
 
-Through RagTrace, the goal is to develop practical experience with:
+RagTrace is a hands-on project focused on building practical experience with:
 
-- Designing and building REST APIs.
-- Developing modular backend services.
-- Implementing machine learning and embedding pipelines.
-- Working with vector databases and semantic search.
-- Integrating large language models into applications.
-- Writing unit and integration tests.
-- Implementing CI workflows and professional Git practices.
-- Building and deploying full-stack AI applications.
-
-**RagTrace is a work in progress.**
+- Retrieval-Augmented Generation (RAG)
+- Large Language Model (LLM) integration
+- Semantic search and vector databases
+- Backend API development
+- Database design and migrations
+- Automated testing and CI/CD
+- Cloud deployment and application architecture
