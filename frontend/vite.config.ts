@@ -15,6 +15,8 @@ export default defineConfig({
     // jsdom simulates a browser DOM so React components can render in tests.
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
+    // Unit and integration tests only; e2e/ holds Playwright tests (npm run test:e2e).
+    include: ['src/**/*.test.{ts,tsx}'],
     css: true,
   },
 })
