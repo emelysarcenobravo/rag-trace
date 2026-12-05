@@ -43,7 +43,9 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   retries: 0,
-  reporter: [['list']],
+  // In CI, fail if a test was left as test.only, and show failures inline on GitHub.
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI ? [['github'], ['list']] : [['list']],
   use: {
     baseURL: FRONTEND_URL,
     trace: 'retain-on-failure',

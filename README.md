@@ -306,7 +306,11 @@ They need Docker running and port 5173 free (stop `npm run dev` first). The test
 
 The first run downloads Playwright's Chromium (`npx playwright install chromium`) and the `pgvector/pgvector` Docker image.
 
-GitHub Actions also runs automated checks and tests through the project's CI workflow.
+GitHub Actions runs three CI jobs on every pull request to `main` (`.github/workflows/ci.yml`):
+
+- **Backend Tests:** Ruff and pytest, with a temporary Postgres + pgvector database.
+- **Frontend Checks:** oxlint, the Vitest unit and integration tests, and the production build.
+- **End-to-End Tests:** the Playwright workflow tests (runs after Frontend Checks pass). No API keys or secrets are needed.
 
 ## Development Workflow
 
