@@ -213,6 +213,16 @@ RETRIEVAL_TOP_K=3
 
 Replace the Anthropic placeholders with your own API key and supported Claude model.
 
+#### Optional: fake answers for development
+
+Every real question uses Anthropic API credits. While working on the app, you can answer questions without calling Claude by adding this line to `backend/.env`:
+
+```env
+RAGTRACE_FAKE_ANSWERS=true
+```
+
+Document search still runs for real, so the retrieved passages and citations are genuine. Only the answer text is a placeholder, clearly labeled "Development mode: this is a fake answer. Claude was not called." No API key is needed in this mode. Remove the line (or set it to `false`) and restart the backend to get real answers again. Never enable it in a deployed environment.
+
 **Important:** Never commit `.env` or expose API keys. The repository ignores local environment files.
 
 ### 5. Run the backend
@@ -271,6 +281,30 @@ ruff check app tests
 ```
 
 Integration tests require the local database to be running.
+
+Run the frontend unit and integration tests, linting, and production build from the `frontend/` directory:
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+### End-to-end tests
+
+The end-to-end tests drive a real browser (Playwright) through the full workflow: upload a PDF, see it Ready, ask a question, and check the answer's citations. From the `frontend/` directory:
+
+```bash
+npm run test:e2e
+```
+
+They need Docker running and port 5173 free (stop `npm run dev` first). The tests:
+
+- start a throwaway Postgres + pgvector container on `127.0.0.1:54330` and delete it afterwards, so your real database is never used;
+- run the real backend on port 8001 against a fake Anthropic API (`frontend/e2e/support/fake_anthropic.py`) with a dummy key, so no API key or credits are used;
+- upload only the fictional PDFs in `frontend/e2e/fixtures/` and remove their files from `backend/uploads/` when done.
+
+The first run downloads Playwright's Chromium (`npx playwright install chromium`) and the `pgvector/pgvector` Docker image.
 
 GitHub Actions also runs automated checks and tests through the project's CI workflow.
 

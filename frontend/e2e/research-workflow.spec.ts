@@ -1,0 +1,122 @@
+import { expect, test } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+
+/**
+ * The complete RagTrace workflow in a real browser, against the real backend
+ * and a throwaway database. Only Anthropic's API is replaced (by
+ * e2e/support/fake_anthropic.py), so no API key or credits are used.
+ */
+
+const REPORT_PDF = fileURLToPath(new URL('./fixtures/northwind-solar-report.pdf', import.meta.url))
+const NO_TEXT_PDF = fileURLToPath(new URL('./fixtures/no-text.pdf', import.meta.url))
+const FAKE_ANTHROPIC_URL = 'http://127.0.0.1:8788'
+
+interface FakeAnthropicRequest {
+  path: string
+  model: string
+  used_dummy_key: boolean
+  auth_headers: string[]
+  has_source_1: boolean
+}
+
+// The tests share one database, so they run in order.
+test.describe.configure({ mode: 'serial' })
+
+test('rejects a PDF without selectable text with the backend’s reason', async ({ page }) => {
+  await page.goto('/documents')
+  await expect(page.getByRole('heading', { name: 'No documents yet' })).toBeVisible()
+
+  // Passes the browser's checks (it's a real PDF), so only the backend can reject it.
+  await page.getByLabel('PDF file').setInputFiles(NO_TEXT_PDF)
+
+  await expect(page.getByRole('alert')).toContainText(
+    "Couldn't upload no-text.pdf. This PDF has no selectable text",
+  )
+  // The backend rejects it before saving anything.
+  await expect(page.getByRole('heading', { name: 'No documents yet' })).toBeVisible()
+})
+
+test('upload a PDF, see it Ready, ask about it, and check the answer’s sources', async ({
+  page,
+  request,
+}) => {
+  // 1. Upload a PDF.
+  await page.goto('/documents')
+  await page.getByLabel('PDF file').setInputFiles(REPORT_PDF)
+
+  // 2. Confirm it was processed. The backend reports the real page and passage counts.
+  await expect(
+    page.getByText('northwind-solar-report.pdf is ready to search: 2 pages, 2 passages.'),
+  ).toBeVisible()
+  const listItem = page
+    .getByRole('list', { name: 'Documents' })
+    .getByRole('listitem')
+    .filter({ hasText: 'northwind-solar-report.pdf' })
+  await expect(listItem.getByText('Ready')).toBeVisible()
+  await expect(listItem.getByText('2 chunks')).toBeVisible()
+
+  // 3. Ask a question about that document.
+  await page.getByRole('link', { name: 'Ask about this document' }).click()
+  await expect(page).toHaveURL(/\/ask$/)
+  await expect(page.getByRole('combobox', { name: 'Search in' })).toHaveValue(/.+/)
+  await expect(page.getByRole('combobox', { name: 'Search in' }).locator('option:checked')).toHaveText(
+    'northwind-solar-report.pdf',
+  )
+
+  await page.getByRole('textbox', { name: 'Your question' }).fill('How much did revenue grow in 2025?')
+  await page.keyboard.press('Enter')
+
+  // 4. Receive an answer.
+  const conversation = page.getByRole('log', { name: 'Conversation' })
+  await expect(conversation.getByText('Searched in: northwind-solar-report.pdf')).toBeVisible()
+  await expect(conversation).toContainText(
+    "According to the document, in 2025, Northwind Solar's revenue grew 18 percent to 4.2 million dollars",
+  )
+
+  // 5. View the source citations: the passage really retrieved from the PDF.
+  const sources = conversation.getByRole('region', { name: 'Sources' })
+  await expect(sources).toContainText('1 cited passage')
+  const card = sources.getByRole('listitem')
+  await expect(card).toContainText('northwind-solar-report.pdf')
+  await expect(card).toContainText('Page 1')
+  await expect(card).toContainText(/\d+% match/)
+  await expect(card.locator('blockquote')).toContainText('revenue grew 18 percent to 4.2 million dollars')
+  await expect(card.locator('mark').filter({ hasText: /^revenue$/i }).first()).toBeVisible()
+
+  // The [1] in the answer jumps to its citation card.
+  await conversation.getByRole('link', { name: 'Source 1' }).click()
+  await expect(page).toHaveURL(/#turn-1-source-1$/)
+
+  // Every retrieved passage, marked cited or not.
+  await conversation.getByText(/Show all \d retrieved passage/).click()
+  await expect(conversation.getByText('Cited as [1]')).toBeVisible()
+
+  // The backend used its real Claude code path, with the dummy key, and sent
+  // the retrieved passage to the (fake) API.
+  const calls = (await (await request.get(`${FAKE_ANTHROPIC_URL}/__requests`)).json()) as FakeAnthropicRequest[]
+  expect(calls).toHaveLength(1)
+  expect(calls[0]).toMatchObject({
+    path: '/v1/messages',
+    model: 'claude-e2e-fake',
+    used_dummy_key: true,
+    has_source_1: true,
+  })
+  // Exactly one credential was sent: the dummy key (header name depends on the SDK version).
+  expect(calls[0].auth_headers).toHaveLength(1)
+})
+
+test('the conversation is still there after visiting Documents', async ({ page }) => {
+  // Each test starts with a fresh browser, so ask once more, then navigate.
+  await page.goto('/ask')
+  await page.getByRole('textbox', { name: 'Your question' }).fill('What are the plans for 2026?')
+  await page.keyboard.press('Enter')
+  const conversation = page.getByRole('log', { name: 'Conversation' })
+  await expect(conversation.getByRole('region', { name: 'Sources' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Documents', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Documents' })).toBeVisible()
+  await page.getByRole('link', { name: 'Ask', exact: true }).click()
+
+  await expect(page.getByText('What are the plans for 2026?')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Sources' })).toBeVisible()
+})

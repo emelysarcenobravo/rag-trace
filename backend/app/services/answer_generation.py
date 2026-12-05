@@ -1,10 +1,48 @@
 import json
 import os
+import re
 
 import anthropic
 from dotenv import load_dotenv
 
 load_dotenv()
+
+FAKE_ANSWERS_SETTING = "RAGTRACE_FAKE_ANSWERS"
+FAKE_ANSWER_LABEL = "Development mode: this is a fake answer. Claude was not called."
+
+# rag_service.answer_question labels each retrieved passage "[Source N]".
+SOURCE_LABEL_PATTERN = re.compile(r"^\[Source (\d+)\]", re.MULTILINE)
+
+
+def fake_answers_enabled() -> bool:
+    """
+    True when RAGTRACE_FAKE_ANSWERS is set to 1, true, or yes.
+
+    For local development and tests only: questions are answered without
+    calling Claude, so they cost nothing. Off unless explicitly turned on.
+    """
+    value = os.getenv(FAKE_ANSWERS_SETTING, "")
+    return value.strip().lower() in {"1", "true", "yes"}
+
+
+def generate_fake_answer(context: str) -> dict:
+    """
+    Build an answer in the same shape Claude returns, without calling Claude.
+
+    It cites the first one or two retrieved passages, so the citation cards
+    and source links in the frontend can still be tested.
+    """
+    source_numbers = sorted({int(number) for number in SOURCE_LABEL_PATTERN.findall(context)})
+    cited = source_numbers[:2]
+    markers = " ".join(f"[{number}]" for number in cited)
+
+    answer = f"**{FAKE_ANSWER_LABEL}** "
+    if cited:
+        answer += f"The passages retrieved for your question start with {markers}."
+    else:
+        answer += "No passages were labeled in the retrieved context."
+
+    return {"answer": answer, "citations": cited}
 
 
 def generate_answer(
@@ -19,6 +57,9 @@ def generate_answer(
 
     if not context or not context.strip():
         raise ValueError("Document context cannot be empty.")
+
+    if fake_answers_enabled():
+        return generate_fake_answer(context)
 
     api_key = os.getenv("ANTHROPIC_API_KEY")
     model = os.getenv("ANTHROPIC_MODEL")
