@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -6,7 +6,9 @@ import App from './App'
 import { makeDocument } from './components/documents/testData'
 import { makeAnswer } from './components/research/testData'
 import { INTERRUPTED_ANSWER_MESSAGE } from './state/askSession'
+import { makeUploadResult } from './components/documents/uploadTestData'
 import { jsonResponse, mockApi } from './test/http'
+import { installFakeXhr, makePdfFile } from './test/xhr'
 
 /** Renders the whole app as if the browser had opened `path`. */
 function renderAppAt(path: string) {
@@ -160,5 +162,28 @@ describe('Ask conversation across pages', () => {
     finishRequest()
 
     expect(await screen.findByRole('region', { name: 'Sources' })).toBeInTheDocument()
+  })
+})
+
+describe('Upload then ask', () => {
+  it('"Ask about this document" opens Ask with the new document selected', async () => {
+    const xhr = installFakeXhr()
+    const uploaded = makeDocument({ id: 'doc-new', filename: 'lease.pdf', status: 'completed' })
+    let listCalls = 0
+    mockApi({ 'GET /documents': () => jsonResponse(++listCalls === 1 ? [] : [uploaded]) })
+    const user = userEvent.setup()
+    renderAppAt('/documents')
+
+    await user.upload(screen.getByLabelText('PDF file'), makePdfFile('lease.pdf'))
+    await waitFor(() => expect(xhr.count()).toBe(1))
+    act(() =>
+      xhr.last().respond(201, makeUploadResult({ document_id: 'doc-new', filename: 'lease.pdf' })),
+    )
+    await user.click(await screen.findByRole('link', { name: 'Ask about this document' }))
+
+    expectAskPage()
+    const select = screen.getByRole('combobox', { name: 'Search in' })
+    await within(select).findByRole('option', { name: 'lease.pdf' })
+    expect(select).toHaveValue('doc-new')
   })
 })
