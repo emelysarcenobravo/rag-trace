@@ -1,20 +1,30 @@
 import { Navigate, Route, Routes } from 'react-router'
+import { RequireSession } from './auth/RequireSession'
 import { AppShell } from './components/layout/AppShell'
 import { ROUTES } from './components/layout/navigation'
 import { AskPage } from './pages/AskPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { AskSessionProvider } from './state/AskSessionProvider'
+import { SignInPage } from './pages/SignInPage'
+import { WelcomePage } from './pages/WelcomePage'
 
 /**
- * Maps URLs to pages. Every page renders inside AppShell (top bar + sidebar).
- * The router itself (BrowserRouter) is set up in main.tsx so tests can supply
- * their own router (MemoryRouter) with any starting URL.
+ * Maps URLs to pages.
+ *
+ * The welcome and sign-in pages are public. Every other page needs a session
+ * (demo, guest, or account) and renders inside AppShell (top bar + sidebar).
+ * RequireSession sends signed-out visitors to welcome, and holds each user's
+ * conversation so it's kept while visiting other pages.
+ *
+ * The router (BrowserRouter) and AuthProvider are set up in main.tsx, so tests
+ * can supply their own router (MemoryRouter) and a fake sign-in service.
  */
 function App() {
   return (
-    <AskSessionProvider>
-      <Routes>
+    <Routes>
+      <Route path={ROUTES.welcome} element={<WelcomePage />} />
+      <Route path={ROUTES.signIn} element={<SignInPage />} />
+      <Route element={<RequireSession />}>
         <Route element={<AppShell />}>
           {/* "replace" swaps "/" out of history so Back doesn't bounce to it. */}
           <Route index element={<Navigate to={ROUTES.ask} replace />} />
@@ -22,8 +32,8 @@ function App() {
           <Route path={ROUTES.documents} element={<DocumentsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
-      </Routes>
-    </AskSessionProvider>
+      </Route>
+    </Routes>
   )
 }
 

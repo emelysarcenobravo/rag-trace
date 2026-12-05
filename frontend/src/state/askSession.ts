@@ -34,6 +34,27 @@ export interface SavedAskSession {
 /** Versioned, so a future format change can ignore old saved data. */
 export const ASK_SESSION_STORAGE_KEY = 'ragtrace.askSession.v1'
 
+/** Each signed-in user's conversation is saved under its own key. */
+export function askSessionStorageKey(userId: string): string {
+  return `${ASK_SESSION_STORAGE_KEY}:${userId}`
+}
+
+/**
+ * Deletes every saved conversation in this browser. Called on sign-out so
+ * the next person using the browser never sees the previous one's questions.
+ */
+export function clearSavedAskSessions(storage: Storage | undefined): void {
+  try {
+    if (!storage) return
+    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index))
+    for (const key of keys) {
+      if (key?.startsWith(ASK_SESSION_STORAGE_KEY)) storage.removeItem(key)
+    }
+  } catch {
+    // Storage blocked: nothing was saved, so there's nothing to clear.
+  }
+}
+
 export const INTERRUPTED_ANSWER_MESSAGE =
   'This answer was interrupted when the page reloaded. Try again to ask it again.'
 
@@ -90,9 +111,12 @@ function parseTurn(value: unknown): ConversationTurn {
  * Reads the saved session. Anything missing, unreadable, or in an unexpected
  * shape is discarded, and the page starts empty instead of showing bad data.
  */
-export function loadAskSession(storage: Storage | undefined): SavedAskSession {
+export function loadAskSession(
+  storage: Storage | undefined,
+  key: string = ASK_SESSION_STORAGE_KEY,
+): SavedAskSession {
   try {
-    const raw = storage?.getItem(ASK_SESSION_STORAGE_KEY)
+    const raw = storage?.getItem(key)
     if (!raw) return EMPTY_SESSION
 
     const saved: unknown = JSON.parse(raw)
@@ -116,9 +140,13 @@ export function loadAskSession(storage: Storage | undefined): SavedAskSession {
 }
 
 /** Saves the session. Fails silently (e.g. storage full or blocked): saving is a convenience. */
-export function saveAskSession(storage: Storage | undefined, session: SavedAskSession): void {
+export function saveAskSession(
+  storage: Storage | undefined,
+  session: SavedAskSession,
+  key: string = ASK_SESSION_STORAGE_KEY,
+): void {
   try {
-    storage?.setItem(ASK_SESSION_STORAGE_KEY, JSON.stringify(session))
+    storage?.setItem(key, JSON.stringify(session))
   } catch {
     // Nothing to do: the conversation still works, it just won't survive a reload.
   }

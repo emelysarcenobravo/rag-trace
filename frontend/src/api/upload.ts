@@ -4,6 +4,7 @@ import {
   NETWORK_ERROR_MESSAGE,
   UNEXPECTED_RESPONSE_MESSAGE,
   apiUrl,
+  authHeaders,
   getErrorDetail,
 } from './client'
 
@@ -110,11 +111,17 @@ export interface UploadCallbacks {
  * how much of the file has been sent, which the progress bar needs.
  * Resolves once the backend has finished processing the PDF.
  */
-export function uploadDocument(file: File, callbacks: UploadCallbacks = {}): Promise<UploadResult> {
+export async function uploadDocument(
+  file: File,
+  callbacks: UploadCallbacks = {},
+): Promise<UploadResult> {
+  const headers = await authHeaders()
+
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest()
     request.open('POST', apiUrl('/documents/upload'))
     request.setRequestHeader('Accept', 'application/json')
+    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value)
 
     request.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0) {

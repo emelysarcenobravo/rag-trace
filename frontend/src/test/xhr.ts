@@ -74,6 +74,11 @@ export function installFakeXhr() {
       return request
     },
     count: () => FakeXhr.instances.length,
+    /** Waits until uploadDocument has opened its request (it first fetches the token). */
+    started: () =>
+      vi.waitFor(() => {
+        if (FakeXhr.instances.length === 0) throw new Error('No upload request yet.')
+      }),
   }
 }
 

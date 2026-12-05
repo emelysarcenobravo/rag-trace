@@ -22,6 +22,14 @@ interface FakeAnthropicRequest {
 // The tests share one database, so they run in order.
 test.describe.configure({ mode: 'serial' })
 
+/** Each test starts in a fresh browser, so begin a guest session (fake Supabase Auth). */
+test.beforeEach(async ({ page }) => {
+  await page.goto('/welcome')
+  await page.getByRole('button', { name: 'Continue as guest' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Ask your documents' })).toBeVisible()
+  await expect(page.getByText('Guest', { exact: true })).toBeVisible()
+})
+
 test('rejects a PDF without selectable text with the backend’s reason', async ({ page }) => {
   await page.goto('/documents')
   await expect(page.getByRole('heading', { name: 'No documents yet' })).toBeVisible()
@@ -107,7 +115,6 @@ test('upload a PDF, see it Ready, ask about it, and check the answer’s sources
 
 test('the conversation is still there after visiting Documents', async ({ page }) => {
   // Each test starts with a fresh browser, so ask once more, then navigate.
-  await page.goto('/ask')
   await page.getByRole('textbox', { name: 'Your question' }).fill('What are the plans for 2026?')
   await page.keyboard.press('Enter')
   const conversation = page.getByRole('log', { name: 'Conversation' })

@@ -30,6 +30,25 @@ export class ApiError extends Error {
   }
 }
 
+/** Returns the signed-in user's access token, or null when signed out. */
+export type AccessTokenGetter = () => Promise<string | null>
+
+let getAccessToken: AccessTokenGetter = () => Promise.resolve(null)
+
+/**
+ * Called by AuthProvider so every request carries the user's Supabase access
+ * token ("Authorization: Bearer ..."). The backend uses it to tell users apart.
+ */
+export function setAccessTokenGetter(getter: AccessTokenGetter): void {
+  getAccessToken = getter
+}
+
+/** The Authorization header for the current user, or no header when signed out. */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const token = await getAccessToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 /** Request options for sending `data` as a JSON POST body. */
 export function jsonPost(data: unknown): RequestInit {
   return {
@@ -89,7 +108,7 @@ export async function requestJson(path: string, init?: RequestInit): Promise<unk
   try {
     response = await fetch(apiUrl(path), {
       ...init,
-      headers: { Accept: 'application/json', ...init?.headers },
+      headers: { Accept: 'application/json', ...(await authHeaders()), ...init?.headers },
     })
   } catch {
     // fetch only throws when no response arrived (server down, CORS, offline).

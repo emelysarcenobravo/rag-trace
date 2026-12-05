@@ -2,19 +2,23 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
+import { AuthProvider } from '../../auth/AuthProvider'
+import { createFakeAuth } from '../../test/fakeAuth'
 import { AppShell } from './AppShell'
 
 /** Renders AppShell as a layout route with two simple test pages. */
 function renderShell() {
   render(
-    <MemoryRouter initialEntries={['/ask']}>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route path="/ask" element={<p>Ask content</p>} />
-          <Route path="/documents" element={<p>Documents content</p>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <AuthProvider service={createFakeAuth('guest')}>
+      <MemoryRouter initialEntries={['/ask']}>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="/ask" element={<p>Ask content</p>} />
+            <Route path="/documents" element={<p>Documents content</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
   )
 }
 
