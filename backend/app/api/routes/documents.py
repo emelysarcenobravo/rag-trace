@@ -163,6 +163,8 @@ class DocumentSummary(BaseModel):
     status: Literal["uploaded", "processing", "completed", "failed"]
     created_at: datetime | None
     chunk_count: int
+    # True for the shared, public-domain sample documents (read-only).
+    is_demo: bool
 
 
 @router.get("", response_model=list[DocumentSummary])
@@ -183,7 +185,8 @@ def list_documents(
                     documents.filename,
                     documents.status,
                     documents.created_at,
-                    COUNT(document_chunks.id) AS chunk_count
+                    COUNT(document_chunks.id) AS chunk_count,
+                    documents.is_demo
                 FROM documents
                 LEFT JOIN document_chunks
                     ON document_chunks.document_id = documents.id
@@ -208,6 +211,7 @@ def list_documents(
             status=status,
             created_at=created_at,
             chunk_count=chunk_count,
+            is_demo=is_demo,
         )
-        for document_id, filename, status, created_at, chunk_count in rows
+        for document_id, filename, status, created_at, chunk_count, is_demo in rows
     ]

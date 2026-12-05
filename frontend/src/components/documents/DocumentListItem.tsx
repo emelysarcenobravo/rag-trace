@@ -1,11 +1,14 @@
-import { FileText } from 'lucide-react'
+import { ExternalLink, FileText } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDate } from '../../lib/format'
-import type { DocumentStatus, DocumentSummary } from '../../types/document'
+import type { DocumentStatus, DocumentSummary, SampleDocument } from '../../types/document'
+import { Badge } from '../ui'
 import { DocumentStatusBadge } from './DocumentStatusBadge'
 
 export interface DocumentListItemProps {
   document: DocumentSummary
+  /** Credits for a sample (demo) document, when known. */
+  sample?: SampleDocument
 }
 
 /**
@@ -19,8 +22,8 @@ const STATUS_NOTES: Partial<Record<DocumentStatus, { text: string; isError: bool
 }
 
 /** One document row: icon, filename, status, and metadata. */
-export function DocumentListItem({ document }: DocumentListItemProps) {
-  const { filename, status, created_at, chunk_count } = document
+export function DocumentListItem({ document, sample }: DocumentListItemProps) {
+  const { filename, status, created_at, chunk_count, is_demo } = document
   const note = STATUS_NOTES[status]
 
   return (
@@ -38,8 +41,28 @@ export function DocumentListItem({ document }: DocumentListItemProps) {
           <h3 className="w-full min-w-0 truncate text-sm font-medium text-ink" title={filename}>
             {filename}
           </h3>
-          <DocumentStatusBadge status={status} />
+          <div className="flex shrink-0 items-center gap-1.5">
+            {is_demo && <Badge tone="brand">Sample</Badge>}
+            <DocumentStatusBadge status={status} />
+          </div>
         </div>
+
+        {sample && (
+          <p className="mt-1 text-xs text-ink-muted">
+            <span className="font-medium text-ink">{sample.title}</span> by {sample.author} ·{' '}
+            {sample.genre} · Public domain ·{' '}
+            <a
+              href={sample.source_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-0.5 font-medium text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-500"
+            >
+              Source
+              <ExternalLink aria-hidden="true" className="size-3" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </p>
+        )}
 
         {/* A description list (<dl>) pairs each label with its value for screen readers. */}
         <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-subtle">

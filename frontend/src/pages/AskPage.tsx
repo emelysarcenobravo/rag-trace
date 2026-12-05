@@ -3,12 +3,16 @@ import { useRef } from 'react'
 import { listDocuments } from '../api/documents'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Conversation } from '../components/research/Conversation'
-import { ConversationEmptyState } from '../components/research/ConversationEmptyState'
+import {
+  ConversationEmptyState,
+  type SampleQuestion,
+} from '../components/research/ConversationEmptyState'
 import { DocumentScopeSelect } from '../components/research/DocumentScopeSelect'
 import { QuestionForm } from '../components/research/QuestionForm'
 import { Button } from '../components/ui'
 import type { DocumentScope } from '../hooks/useConversation'
 import { useDocuments } from '../hooks/useDocuments'
+import { useSamples } from '../hooks/useSamples'
 import { useAskSession } from '../state/askSession'
 
 export function AskPage() {
@@ -27,6 +31,19 @@ export function AskPage() {
       ? documents.data.filter((document) => document.status === 'completed')
       : []
 
+  const samples = useSamples()
+  // Example questions about the sample documents the user can search.
+  const sampleQuestions: SampleQuestion[] = readyDocuments.flatMap((document) => {
+    const sample = document.is_demo ? samples.get(document.filename) : undefined
+    return sample
+      ? sample.example_questions.map((question) => ({
+          question,
+          documentId: document.id,
+          title: sample.title,
+        }))
+      : []
+  })
+
   // Only claim "no documents" when the backend has actually confirmed it.
   const hasReadyDocuments = documents.status !== 'success' || readyDocuments.length > 0
 
@@ -40,8 +57,10 @@ export function AskPage() {
     setDraft('')
   }
 
-  function handlePickExample(question: string) {
+  function handlePickExample(question: string, documentId?: string) {
     setDraft(question)
+    // A sample question searches the sample it's about.
+    if (documentId) setSelectedDocumentId(documentId)
     textareaRef.current?.focus()
   }
 
@@ -76,6 +95,7 @@ export function AskPage() {
         <ConversationEmptyState
           onPickExample={handlePickExample}
           hasReadyDocuments={hasReadyDocuments}
+          sampleQuestions={sampleQuestions}
         />
       ) : (
         <Conversation turns={turns} onRetry={retry} />
@@ -89,6 +109,7 @@ export function AskPage() {
             value={selectedDocumentId}
             onChange={setSelectedDocumentId}
             disabled={isAsking}
+            samples={samples}
           />
         </div>
         <QuestionForm

@@ -1,6 +1,6 @@
 import { FileText } from 'lucide-react'
 import type { AsyncState } from '../../types/async'
-import type { DocumentSummary } from '../../types/document'
+import type { DocumentSummary, SampleDocument } from '../../types/document'
 import { EmptyState, ErrorState } from '../ui'
 import { DocumentList } from './DocumentList'
 import { DocumentListSkeleton } from './DocumentListSkeleton'
@@ -8,6 +8,8 @@ import { DocumentListSkeleton } from './DocumentListSkeleton'
 export interface DocumentLibraryProps {
   state: AsyncState<DocumentSummary[]>
   onRetry: () => void
+  /** Sample credits by filename, shown for demo documents. */
+  samples?: ReadonlyMap<string, SampleDocument>
 }
 
 /**
@@ -15,7 +17,7 @@ export interface DocumentLibraryProps {
  * It only receives data through props and never fetches anything itself, so it
  * works the same with mock data now and real API data later.
  */
-export function DocumentLibrary({ state, onRetry }: DocumentLibraryProps) {
+export function DocumentLibrary({ state, onRetry, samples }: DocumentLibraryProps) {
   switch (state.status) {
     case 'loading':
       return <DocumentListSkeleton />
@@ -35,6 +37,6 @@ export function DocumentLibrary({ state, onRetry }: DocumentLibraryProps) {
           />
         )
       }
-      return <DocumentList documents={state.data} />
+      return <DocumentList documents={state.data} samples={samples} />
   }
 }

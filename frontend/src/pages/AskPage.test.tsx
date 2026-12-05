@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { NETWORK_ERROR_MESSAGE } from '../api/client'
 import { UNRELIABLE_ANSWER_MESSAGE } from '../api/questions'
-import { makeDocument } from '../components/documents/testData'
+import { makeDocument, makeSample } from '../components/documents/testData'
 import { makeAnswer } from '../components/research/testData'
 import { jsonResponse, mockApi, mockedFetch, sentBodies, type RouteHandler } from '../test/http'
 import { AskSessionProvider } from '../state/AskSessionProvider'
@@ -171,6 +171,35 @@ describe('AskPage with the backend API (mocked)', () => {
       'What are the key findings?',
     )
     expect(sentBodies('POST', '/questions/ask')).toEqual([])
-    expect(mockedFetch()).toHaveBeenCalledTimes(1) // only GET /documents
+    // Only GET requests (documents, sample credits) were made; nothing was asked.
+    expect(mockedFetch().mock.calls.every(([, init]) => (init?.method ?? 'GET') === 'GET')).toBe(true)
+  })
+
+  it('suggests questions about the sample documents and selects the sample when one is picked', async () => {
+    const user = userEvent.setup()
+    const sampleDocument = makeDocument({
+      id: 'doc-magi',
+      filename: 'the-gift-of-the-magi.pdf',
+      status: 'completed',
+      is_demo: true,
+    })
+    renderAskPage({
+      'GET /documents': () => jsonResponse([sampleDocument]),
+      'GET /demo/samples': () => jsonResponse([makeSample()]),
+    })
+
+    const question = await screen.findByRole('button', {
+      name: "What does Della sell to buy Jim's present? · The Gift of the Magi",
+    })
+    // "Search in" lists the sample by its title.
+    const select = screen.getByRole('combobox', { name: 'Search in' })
+    expect(within(select).getByRole('option', { name: 'The Gift of the Magi (sample)' })).toBeInTheDocument()
+
+    await user.click(question)
+
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue(
+      "What does Della sell to buy Jim's present?",
+    )
+    expect(select).toHaveValue('doc-magi')
   })
 })

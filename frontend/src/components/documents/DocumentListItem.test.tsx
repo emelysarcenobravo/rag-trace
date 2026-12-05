@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { DocumentStatus } from '../../types/document'
 import { DocumentListItem } from './DocumentListItem'
-import { makeDocument } from './testData'
+import { makeDocument, makeSample } from './testData'
 
 describe('DocumentListItem', () => {
   it('shows the filename, upload date, and chunk count for a completed document', () => {
@@ -70,5 +70,29 @@ describe('DocumentListItem', () => {
     render(<DocumentListItem document={makeDocument({ status: 'completed' })} />)
 
     expect(screen.queryByText(/processed|finished|failed/i)).not.toBeInTheDocument()
+  })
+
+  it('marks sample documents and credits their public-domain source', () => {
+    render(
+      <DocumentListItem
+        document={makeDocument({ filename: 'the-gift-of-the-magi.pdf', is_demo: true })}
+        sample={makeSample()}
+      />,
+    )
+
+    expect(screen.getByText('Sample')).toBeInTheDocument()
+    expect(screen.getByText(/by O\. Henry/)).toHaveTextContent(
+      'The Gift of the Magi by O. Henry (William Sydney Porter) · Short story (holiday story with a twist ending) · Public domain · Source',
+    )
+    const source = screen.getByRole('link', { name: /^Source\s*\(opens in a new tab\)$/ })
+    expect(source).toHaveAttribute('href', 'https://www.gutenberg.org/ebooks/2776')
+    expect(source).toHaveAttribute('target', '_blank')
+    expect(source).toHaveAttribute('rel', 'noreferrer')
+  })
+
+  it("doesn't mark the user's own documents as samples", () => {
+    render(<DocumentListItem document={makeDocument()} />)
+
+    expect(screen.queryByText('Sample')).not.toBeInTheDocument()
   })
 })

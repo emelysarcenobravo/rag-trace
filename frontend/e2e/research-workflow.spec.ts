@@ -32,7 +32,8 @@ test.beforeEach(async ({ page }) => {
 
 test('rejects a PDF without selectable text with the backend’s reason', async ({ page }) => {
   await page.goto('/documents')
-  await expect(page.getByRole('heading', { name: 'No documents yet' })).toBeVisible()
+  const list = page.getByRole('list', { name: 'Documents' })
+  await expect(list.getByText('Sample')).toHaveCount(5)
 
   // Passes the browser's checks (it's a real PDF), so only the backend can reject it.
   await page.getByLabel('PDF file').setInputFiles(NO_TEXT_PDF)
@@ -41,7 +42,7 @@ test('rejects a PDF without selectable text with the backend’s reason', async 
     "Couldn't upload no-text.pdf. This PDF has no selectable text",
   )
   // The backend rejects it before saving anything.
-  await expect(page.getByRole('heading', { name: 'No documents yet' })).toBeVisible()
+  await expect(list.getByText('no-text.pdf')).toHaveCount(0)
 })
 
 test('upload a PDF, see it Ready, ask about it, and check the answer’s sources', async ({
@@ -70,6 +71,11 @@ test('upload a PDF, see it Ready, ask about it, and check the answer’s sources
   await expect(page.getByRole('combobox', { name: 'Search in' }).locator('option:checked')).toHaveText(
     'northwind-solar-report.pdf',
   )
+
+  // Other tests also call the fake API, so count only this test's requests.
+  const fakeApiCalls = async () =>
+    (await (await request.get(`${FAKE_ANTHROPIC_URL}/__requests`)).json()) as FakeAnthropicRequest[]
+  const callsBefore = (await fakeApiCalls()).length
 
   await page.getByRole('textbox', { name: 'Your question' }).fill('How much did revenue grow in 2025?')
   await page.keyboard.press('Enter')
@@ -101,7 +107,7 @@ test('upload a PDF, see it Ready, ask about it, and check the answer’s sources
 
   // The backend used its real Claude code path, with the dummy key, and sent
   // the retrieved passage to the (fake) API.
-  const calls = (await (await request.get(`${FAKE_ANTHROPIC_URL}/__requests`)).json()) as FakeAnthropicRequest[]
+  const calls = (await fakeApiCalls()).slice(callsBefore)
   expect(calls).toHaveLength(1)
   expect(calls[0]).toMatchObject({
     path: '/v1/messages',
@@ -125,16 +131,18 @@ test("another guest can't see or search the first guest's document", async ({ pa
   // A fresh browser and a new guest session (beforeEach). The Northwind report
   // uploaded by the previous test's guest is still in the database.
   await page.getByRole('link', { name: 'Documents', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'No documents yet' })).toBeVisible()
+  // They see the shared samples, but not the other guest's upload.
+  await expect(page.getByRole('list', { name: 'Documents' }).getByText('Sample')).toHaveCount(5)
   await expect(page.getByText('northwind-solar-report.pdf')).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Ask', exact: true }).click()
   await page.getByRole('textbox', { name: 'Your question' }).fill('How much did revenue grow in 2025?')
   await page.keyboard.press('Enter')
 
-  // Nothing of theirs is searched, so there is no answer from their document.
+  // Only their documents and the samples are searched: the answer and its
+  // sources never come from the other guest's report.
   const conversation = page.getByRole('log', { name: 'Conversation' })
-  await expect(conversation).toContainText("I couldn't find relevant information")
-  await expect(conversation.getByRole('region', { name: 'Sources' })).toHaveCount(0)
+  await expect(conversation.getByRole('region', { name: 'Sources' })).toBeVisible()
   await expect(conversation).not.toContainText('Northwind')
+  await expect(conversation).not.toContainText('northwind-solar-report.pdf')
 })

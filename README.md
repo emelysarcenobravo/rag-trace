@@ -279,6 +279,29 @@ python -m scripts.claim_documents --email you@example.com --yes   # apply
 
 It never marks documents as demo documents.
 
+## Sample documents (demo workspace)
+
+Every visitor (demo, guest, or account) can search five shared **sample documents**. They are read-only and marked **Sample** in the app, with a link to their source. All are public domain in the United States **and worldwide** (their authors died more than 100 years ago, or the publisher waived all rights with CC0), each PDF is far below the 10 MB upload limit, and none contains images.
+
+| Title | Author | Genre | Source | Copyright |
+| --- | --- | --- | --- | --- |
+| *The Way to Wealth* | Benjamin Franklin (1706–1790) | Essay (personal finance and thrift) | [Project Gutenberg eBook #35508](https://www.gutenberg.org/ebooks/35508) | Public domain: the author died in 1790, more than 100 years ago. |
+| *The Tell-Tale Heart* | Edgar Allan Poe (1809–1849) | Gothic horror (short story) | [Project Gutenberg eBook #2148](https://www.gutenberg.org/ebooks/2148) | Public domain: the author died in 1849, more than 100 years ago. |
+| *The Gift of the Magi* | O. Henry (William Sydney Porter) (1862–1910) | Short story (holiday story with a twist ending) | [Project Gutenberg eBook #2776](https://www.gutenberg.org/ebooks/2776) | Public domain: the author died in 1910, more than 100 years ago. |
+| *To Build a Fire* | Jack London (1876–1916) | Adventure / naturalist fiction (short story) | [Project Gutenberg eBook #2429](https://www.gutenberg.org/ebooks/2429) | Public domain: the author died in 1916, more than 100 years ago. |
+| *The Digital Services Playbook* | U.S. Digital Service (United States Government) | Non-fiction (government technology and service design guidance) | [usds/playbook on GitHub](https://github.com/usds/playbook) | Public domain: CC0 1.0 Universal waiver stated by the publisher. |
+
+Full provenance for each document is in [`backend/demo_documents/manifest.json`](backend/demo_documents/manifest.json): the exact source URL and retrieval date, the SHA-256 of the downloaded source, the edition or version used, where it was first published, translation (none; all were written in English), annotations and illustrations (none included), and every change made. Only the file format changed: the authors' words were extracted to `backend/demo_documents/text/` and laid out as text-only PDFs, and a test checks that each PDF's text matches word for word.
+
+Load the samples into your database from the `backend/` directory:
+
+```bash
+python -m scripts.seed_demo              # loads samples that aren't loaded yet
+python -m scripts.seed_demo --replace    # reloads all of them
+```
+
+To rebuild the PDFs from the texts (for example after a layout change): `python -m scripts.build_demo_pdfs`.
+
 ## Database Setup
 
 RagTrace uses PostgreSQL with the pgvector extension to store document chunks and their embeddings.

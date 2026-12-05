@@ -17,7 +17,8 @@ function isDocumentSummary(value: unknown): value is DocumentSummary {
     typeof item.filename === 'string' &&
     isDocumentStatus(item.status) &&
     (item.created_at === null || typeof item.created_at === 'string') &&
-    typeof item.chunk_count === 'number'
+    typeof item.chunk_count === 'number' &&
+    typeof item.is_demo === 'boolean'
   )
 }
 

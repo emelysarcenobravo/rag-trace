@@ -8,6 +8,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { Button, Card, CardHeader } from '../components/ui'
 import { useDocumentUpload } from '../hooks/useDocumentUpload'
 import { useDocuments } from '../hooks/useDocuments'
+import { useSamples } from '../hooks/useSamples'
 import { formatCount } from '../lib/format'
 import { useAuth } from '../auth/authContext'
 import { useAskSession } from '../state/askSession'
@@ -66,6 +67,7 @@ export function DocumentsPage() {
   })
   const { setSelectedDocumentId } = useAskSession()
   const { state: auth } = useAuth()
+  const samples = useSamples()
   const isDemo = auth.status === 'signedIn' && auth.mode === 'demo'
 
   const description =
@@ -110,7 +112,7 @@ export function DocumentsPage() {
             onAskAbout={setSelectedDocumentId}
           />
         )}
-        <DocumentLibrary state={state} onRetry={reload} />
+        <DocumentLibrary state={state} onRetry={reload} samples={samples} />
       </Card>
     </>
   )
