@@ -30,6 +30,7 @@ function environment(overrides: Record<string, string>): Record<string, string> 
 }
 
 const FAKE_ANTHROPIC_PORT = 8788
+const FAKE_SUPABASE_AUTH_PORT = 8789
 const BACKEND_PORT = 8001 // Not 8000, so it can run alongside your own backend.
 // The backend's CORS policy only allows http://localhost:5173.
 const FRONTEND_URL = 'http://localhost:5173'
@@ -59,6 +60,12 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
+      // Stands in for Supabase Auth; see e2e/support/fake_supabase_auth.py.
+      command: `python3 e2e/support/fake_supabase_auth.py ${FAKE_SUPABASE_AUTH_PORT}`,
+      url: `http://127.0.0.1:${FAKE_SUPABASE_AUTH_PORT}/health`,
+      reuseExistingServer: false,
+    },
+    {
       // The real FastAPI backend. Variables set here win over backend/.env
       // (python-dotenv doesn't override existing ones), so the real database
       // URL and the real API key are never used.
@@ -80,7 +87,12 @@ export default defineConfig({
       command: 'npm run dev',
       url: FRONTEND_URL,
       reuseExistingServer: false,
-      env: environment({ VITE_API_BASE_URL: `http://localhost:${BACKEND_PORT}` }),
+      // These win over frontend/.env.local, so your real Supabase project is never used.
+      env: environment({
+        VITE_API_BASE_URL: `http://localhost:${BACKEND_PORT}`,
+        VITE_SUPABASE_URL: `http://127.0.0.1:${FAKE_SUPABASE_AUTH_PORT}`,
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'e2e-publishable-key',
+      }),
     },
   ],
 })

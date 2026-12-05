@@ -6,19 +6,23 @@ import { NETWORK_ERROR_MESSAGE } from '../api/client'
 import { NOT_PDF_MESSAGE } from '../api/upload'
 import { makeDocument } from '../components/documents/testData'
 import { makeUploadResult } from '../components/documents/uploadTestData'
+import { AuthProvider } from '../auth/AuthProvider'
 import { AskSessionProvider } from '../state/AskSessionProvider'
+import { createFakeAuth, type FakeAuth } from '../test/fakeAuth'
 import { jsonResponse, mockApi, mockedFetch } from '../test/http'
 import { installFakeXhr, makePdfFile } from '../test/xhr'
 import { DocumentsPage } from './DocumentsPage'
 
-/** The page needs a router (for links) and the Ask session ("Ask about this document"). */
-function renderPage() {
+/** The page needs sign-in (demo hides uploads), a router (links), and the Ask session. */
+function renderPage(auth: FakeAuth = createFakeAuth('guest')) {
   return render(
-    <MemoryRouter>
-      <AskSessionProvider>
-        <DocumentsPage />
-      </AskSessionProvider>
-    </MemoryRouter>,
+    <AuthProvider service={auth}>
+      <MemoryRouter>
+        <AskSessionProvider>
+          <DocumentsPage />
+        </AskSessionProvider>
+      </MemoryRouter>
+    </AuthProvider>,
   )
 }
 
@@ -159,5 +163,22 @@ describe('DocumentsPage uploads', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Couldn't upload locked.pdf. Password-protected PDFs are not supported.",
     )
+  })
+})
+
+describe('DocumentsPage in the demo', () => {
+  it('is read-only and offers switching to a guest workspace', async () => {
+    mockApi({ 'GET /documents': () => jsonResponse([]) })
+    const user = userEvent.setup()
+    const auth = createFakeAuth('demo')
+    renderPage(auth)
+
+    expect(await screen.findByText(/The demo is read-only/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('PDF file')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Upload your own PDFs' }))
+
+    expect(auth.setWorkspace).toHaveBeenCalledWith('guest')
+    expect(await screen.findByRole('button', { name: 'Choose a PDF' })).toBeInTheDocument()
   })
 })

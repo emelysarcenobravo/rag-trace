@@ -3,6 +3,8 @@ import { makeAnswer } from '../components/research/testData'
 import type { ConversationTurn } from '../hooks/useConversation'
 import {
   ASK_SESSION_STORAGE_KEY,
+  askSessionStorageKey,
+  clearSavedAskSessions,
   INTERRUPTED_ANSWER_MESSAGE,
   loadAskSession,
   saveAskSession,
@@ -90,5 +92,25 @@ describe('saveAskSession when storage fails', () => {
     } as unknown as Storage
 
     expect(() => saveAskSession(fullStorage, sessionWith([ANSWERED]))).not.toThrow()
+  })
+})
+
+describe('per-user saved conversations', () => {
+  it('keeps each user\'s conversation under its own key', () => {
+    saveAskSession(window.sessionStorage, sessionWith([ANSWERED]), askSessionStorageKey('user-a'))
+
+    expect(loadAskSession(window.sessionStorage, askSessionStorageKey('user-a')).turns).toHaveLength(1)
+    expect(loadAskSession(window.sessionStorage, askSessionStorageKey('user-b')).turns).toEqual([])
+  })
+
+  it('clearSavedAskSessions removes every saved conversation and nothing else', () => {
+    saveAskSession(window.sessionStorage, sessionWith([ANSWERED]), askSessionStorageKey('user-a'))
+    saveAskSession(window.sessionStorage, sessionWith([ANSWERED]), askSessionStorageKey('user-b'))
+    window.sessionStorage.setItem('unrelated', 'keep me')
+
+    clearSavedAskSessions(window.sessionStorage)
+
+    expect(window.sessionStorage.length).toBe(1)
+    expect(window.sessionStorage.getItem('unrelated')).toBe('keep me')
   })
 })

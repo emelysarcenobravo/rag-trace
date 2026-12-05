@@ -4,6 +4,9 @@ import { FileText, MessageSquareText, type LucideIcon } from 'lucide-react'
 export const ROUTES = {
   ask: '/ask',
   documents: '/documents',
+  /** Shown to signed-out visitors: demo, guest, or account. */
+  welcome: '/welcome',
+  signIn: '/sign-in',
 } as const
 
 export interface NavItem {

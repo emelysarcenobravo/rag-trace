@@ -245,6 +245,24 @@ Interactive API documentation:
 http://127.0.0.1:8000/docs
 ```
 
+### 6. Run the frontend
+
+Copy the example settings, then fill in your local Supabase values:
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+```
+
+Run `supabase status` from the repository root and copy the **API URL** and the **publishable (anon) key** into `frontend/.env.local` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. The publishable key is designed to be public; never use the secret (service role) key in the frontend. `.env.local` is ignored by git.
+
+```bash
+npm run dev
+```
+
+The app runs at `http://localhost:5173`. Visitors choose **Try the demo**, **Continue as guest** (both use Supabase anonymous sign-ins, enabled in `supabase/config.jsonc`), or **Sign in** with email and password. After changing `supabase/config.jsonc`, restart Supabase with `supabase stop && supabase start`.
+
 ## Database Setup
 
 RagTrace uses PostgreSQL with the pgvector extension to store document chunks and their embeddings.
@@ -302,6 +320,7 @@ They need Docker running and port 5173 free (stop `npm run dev` first). The test
 
 - start a throwaway Postgres + pgvector container on `127.0.0.1:54330` and delete it afterwards, so your real database is never used;
 - run the real backend on port 8001 against a fake Anthropic API (`frontend/e2e/support/fake_anthropic.py`) with a dummy key, so no API key or credits are used;
+- sign in through a fake Supabase Auth server (`frontend/e2e/support/fake_supabase_auth.py`), so your Supabase project is never touched;
 - upload only the fictional PDFs in `frontend/e2e/fixtures/` and remove their files from `backend/uploads/` when done.
 
 The first run downloads Playwright's Chromium (`npx playwright install chromium`) and the `pgvector/pgvector` Docker image.

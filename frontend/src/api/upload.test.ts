@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeUploadResult } from '../components/documents/uploadTestData'
 import { installFakeXhr, makePdfFile } from '../test/xhr'
-import { ApiError, NETWORK_ERROR_MESSAGE, UNEXPECTED_RESPONSE_MESSAGE } from './client'
+import {
+  ApiError,
+  NETWORK_ERROR_MESSAGE,
+  UNEXPECTED_RESPONSE_MESSAGE,
+  setAccessTokenGetter,
+} from './client'
 import {
   EMPTY_FILE_MESSAGE,
   INVALID_PDF_MESSAGE,
@@ -50,6 +55,7 @@ describe('uploadDocument request', () => {
   it('POSTs the file as multipart form data in the "file" field', async () => {
     const file = makePdfFile()
     const pending = uploadDocument(file)
+    await xhr.started()
 
     const request = xhr.last()
     expect(request.method).toBe('POST')
@@ -62,10 +68,28 @@ describe('uploadDocument request', () => {
     await expect(pending).resolves.toEqual(makeUploadResult())
   })
 
+  it('sends the signed-in user\'s access token', async () => {
+    setAccessTokenGetter(() => Promise.resolve('user-token'))
+    try {
+      const pending = uploadDocument(makePdfFile())
+      await xhr.started()
+
+      expect(xhr.last().headers).toEqual({
+        Accept: 'application/json',
+        Authorization: 'Bearer user-token',
+      })
+      xhr.last().respond(201, makeUploadResult())
+      await pending
+    } finally {
+      setAccessTokenGetter(() => Promise.resolve(null))
+    }
+  })
+
   it('reports the percentage sent, then that processing started', async () => {
     const onProgress = vi.fn()
     const onSent = vi.fn()
     const pending = uploadDocument(makePdfFile(), { onProgress, onSent })
+    await xhr.started()
 
     xhr.last().progress(25, 100)
     expect(onProgress).toHaveBeenLastCalledWith(25)
@@ -97,6 +121,7 @@ describe('uploadDocument errors', () => {
     ['a 503 database error', 503, { detail: 'Unable to save document metadata.' }, 'Unable to save document metadata.'],
   ])('shows a clear message for %s', async (_label, status, body, message) => {
     const pending = uploadDocument(makePdfFile())
+    await xhr.started()
     xhr.last().respond(status, body)
 
     const error = await pending.catch((caught: unknown) => caught)
@@ -106,6 +131,7 @@ describe('uploadDocument errors', () => {
 
   it('explains a network failure', async () => {
     const pending = uploadDocument(makePdfFile())
+    await xhr.started()
     xhr.last().failNetwork()
 
     await expect(pending).rejects.toMatchObject({ message: NETWORK_ERROR_MESSAGE, status: 0 })
@@ -117,6 +143,7 @@ describe('uploadDocument errors', () => {
     ['a status other than completed', { ...makeUploadResult(), status: 'processing' }],
   ])('rejects a success response with %s', async (_label, body) => {
     const pending = uploadDocument(makePdfFile())
+    await xhr.started()
     xhr.last().respond(201, body)
 
     await expect(pending).rejects.toThrow(UNEXPECTED_RESPONSE_MESSAGE)

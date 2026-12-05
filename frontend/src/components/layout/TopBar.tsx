@@ -1,6 +1,7 @@
 import { Menu, ScanSearch } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from '../ui'
+import { AccountMenu } from './AccountMenu'
 
 export interface TopBarProps {
   isNavOpen: boolean
@@ -34,6 +35,8 @@ export function TopBar({ isNavOpen, onMenuClick, menuButtonRef }: TopBarProps) {
         </span>
         <span className="text-base font-semibold tracking-tight text-ink">RagTrace</span>
       </div>
+
+      <AccountMenu />
     </header>
   )
 }
