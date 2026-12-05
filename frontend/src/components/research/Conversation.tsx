@@ -15,10 +15,16 @@ export interface ConversationProps {
 export function Conversation({ turns, onRetry }: ConversationProps) {
   const lastTurnRef = useRef<HTMLLIElement>(null)
 
-  // Scroll the newest question into view when one is added.
+  // Scroll the newest question into view when one is added (and when coming
+  // back to the page). Jump instead of gliding for people who ask their
+  // system to reduce motion.
   useEffect(() => {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     // scrollIntoView doesn't exist in the test environment (jsdom), hence "?.".
-    lastTurnRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    lastTurnRef.current?.scrollIntoView?.({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    })
   }, [turns.length])
 
   return (

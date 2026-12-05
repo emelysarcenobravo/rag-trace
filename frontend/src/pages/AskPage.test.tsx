@@ -7,6 +7,7 @@ import { UNRELIABLE_ANSWER_MESSAGE } from '../api/questions'
 import { makeDocument } from '../components/documents/testData'
 import { makeAnswer } from '../components/research/testData'
 import { jsonResponse, mockApi, mockedFetch, sentBodies, type RouteHandler } from '../test/http'
+import { AskSessionProvider } from '../state/AskSessionProvider'
 import { AskPage } from './AskPage'
 
 const READY = makeDocument({ id: 'doc-ready', filename: 'report.pdf', status: 'completed' })
@@ -16,7 +17,9 @@ function renderAskPage(routes: Record<string, RouteHandler>) {
   mockApi({ 'GET /documents': () => jsonResponse([READY, NOT_READY]), ...routes })
   render(
     <MemoryRouter initialEntries={['/ask']}>
-      <AskPage />
+      <AskSessionProvider>
+        <AskPage />
+      </AskSessionProvider>
     </MemoryRouter>,
   )
 }

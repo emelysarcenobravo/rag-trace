@@ -25,7 +25,7 @@ describe('DocumentsPage', () => {
     expect(within(completed).getByText('4 chunks')).toBeInTheDocument()
     expect(within(uploaded).getByText('Uploaded', { selector: 'span' })).toBeInTheDocument()
     expect(within(uploaded).queryByText('Ready')).not.toBeInTheDocument()
-    expect(screen.getByText('2 documents · PDF files up to 10 MB.')).toBeInTheDocument()
+    expect(screen.getByText('2 documents · Uploading from the browser is coming soon.')).toBeInTheDocument()
     expect(mockedFetch().mock.calls[0][0]).toBe('http://localhost:8000/documents')
   })
 

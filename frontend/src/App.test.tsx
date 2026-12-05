@@ -1,12 +1,16 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from './App'
+import { makeDocument } from './components/documents/testData'
+import { makeAnswer } from './components/research/testData'
+import { INTERRUPTED_ANSWER_MESSAGE } from './state/askSession'
+import { jsonResponse, mockApi } from './test/http'
 
 /** Renders the whole app as if the browser had opened `path`. */
 function renderAppAt(path: string) {
-  render(
+  return render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
@@ -65,5 +69,96 @@ describe('App routing', () => {
 
     await user.click(screen.getByRole('link', { name: 'Ask' }))
     expectAskPage()
+  })
+})
+
+describe('Browser tab titles', () => {
+  it.each([
+    ['/ask', 'Ask · RagTrace'],
+    ['/documents', 'Documents · RagTrace'],
+    ['/does-not-exist', 'Page not found · RagTrace'],
+  ])('names the tab for %s', (path, title) => {
+    renderAppAt(path)
+
+    expect(document.title).toBe(title)
+  })
+})
+
+const READY = makeDocument({ id: 'doc-ready', filename: 'report.pdf', status: 'completed' })
+
+describe('Ask conversation across pages', () => {
+  it('keeps the answers, the unsent question, and "Search in" after visiting Documents', async () => {
+    mockApi({
+      'GET /documents': () => jsonResponse([READY]),
+      'POST /questions/ask': () => jsonResponse(makeAnswer()),
+    })
+    const user = userEvent.setup()
+    renderAppAt('/ask')
+
+    const select = screen.getByRole('combobox', { name: 'Search in' })
+    await within(select).findByRole('option', { name: 'report.pdf' })
+    await user.selectOptions(select, 'report.pdf')
+    await user.type(screen.getByRole('textbox', { name: 'Your question' }), 'Why?{Enter}')
+    await screen.findByRole('region', { name: 'Sources' })
+    await user.type(screen.getByRole('textbox', { name: 'Your question' }), 'Next question')
+
+    await user.click(screen.getByRole('link', { name: 'Documents' }))
+    expectDocumentsPage()
+    await user.click(screen.getByRole('link', { name: 'Ask' }))
+
+    expect(screen.getByRole('region', { name: 'Sources' })).toBeInTheDocument()
+    expect(screen.getByText('Searched in: report.pdf')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('Next question')
+    // The page was rebuilt, so look up the new "Search in" box.
+    const selectAfterReturn = screen.getByRole('combobox', { name: 'Search in' })
+    await within(selectAfterReturn).findByRole('option', { name: 'report.pdf' })
+    expect(selectAfterReturn).toHaveValue('doc-ready')
+  })
+
+  it('shows an answer that arrived while you were on another page', async () => {
+    let finishRequest!: () => void
+    mockApi({
+      'GET /documents': () => jsonResponse([READY]),
+      'POST /questions/ask': () =>
+        new Promise((resolve) => {
+          finishRequest = () => resolve(jsonResponse(makeAnswer()))
+        }),
+    })
+    const user = userEvent.setup()
+    renderAppAt('/ask')
+
+    await user.type(screen.getByRole('textbox', { name: 'Your question' }), 'Why?{Enter}')
+    await user.click(screen.getByRole('link', { name: 'Documents' }))
+    finishRequest()
+    await user.click(screen.getByRole('link', { name: 'Ask' }))
+
+    expect(await screen.findByRole('region', { name: 'Sources' })).toBeInTheDocument()
+  })
+
+  it('restores the conversation after a page refresh, and offers Try again for interrupted answers', async () => {
+    let finishRequest!: () => void
+    mockApi({
+      'GET /documents': () => jsonResponse([READY]),
+      'POST /questions/ask': () =>
+        new Promise((resolve) => {
+          finishRequest = () => resolve(jsonResponse(makeAnswer()))
+        }),
+    })
+    const user = userEvent.setup()
+    const firstVisit = renderAppAt('/ask')
+    await user.type(screen.getByRole('textbox', { name: 'Your question' }), 'Why?{Enter}')
+
+    // Refresh while the answer is still loading.
+    firstVisit.unmount()
+    renderAppAt('/ask')
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(INTERRUPTED_ANSWER_MESSAGE)
+    expect(screen.getByText('Why?')).toBeInTheDocument()
+
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }))
+    finishRequest()
+
+    expect(await screen.findByRole('region', { name: 'Sources' })).toBeInTheDocument()
   })
 })

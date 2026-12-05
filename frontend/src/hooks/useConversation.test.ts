@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { makeAnswer } from '../components/research/testData'
 import type { AskQuestionResponse } from '../types/question'
-import { useConversation, type QuestionAsker } from './useConversation'
+import { useConversation, type ConversationTurn, type QuestionAsker } from './useConversation'
 
 /** A promise the test can resolve or reject whenever it wants. */
 function deferred() {
@@ -155,5 +155,20 @@ describe('useConversation', () => {
     await act(async () => pending.resolve(makeAnswer()))
 
     expect(result.current.turns).toEqual([])
+  })
+
+  it('starts from restored turns and gives new questions ids after them', async () => {
+    const restored = [
+      { id: 'turn-4', question: 'Earlier?', response: { status: 'success', data: makeAnswer() } },
+    ] satisfies ConversationTurn[]
+    const asker = vi.fn<QuestionAsker>(() => Promise.resolve(makeAnswer()))
+    const { result } = renderHook(() => useConversation(asker, restored))
+
+    expect(result.current.turns).toEqual(restored)
+
+    act(() => result.current.ask('Later?'))
+
+    expect(result.current.turns.map((turn) => turn.id)).toEqual(['turn-4', 'turn-5'])
+    await waitFor(() => expect(result.current.isAsking).toBe(false))
   })
 })

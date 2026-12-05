@@ -7,6 +7,7 @@ import { Card, EmptyState } from '../components/ui'
 export function NotFoundPage() {
   return (
     <Card>
+      <title>Page not found · RagTrace</title>
       <EmptyState
         icon={<FileQuestion className="size-6" />}
         title="Page not found"
