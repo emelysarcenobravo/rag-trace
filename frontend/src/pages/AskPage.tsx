@@ -1,23 +1,25 @@
 import { SquarePen } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { listDocuments } from '../api/documents'
-import { askQuestion } from '../api/questions'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Conversation } from '../components/research/Conversation'
 import { ConversationEmptyState } from '../components/research/ConversationEmptyState'
-import { ALL_DOCUMENTS, DocumentScopeSelect } from '../components/research/DocumentScopeSelect'
+import { DocumentScopeSelect } from '../components/research/DocumentScopeSelect'
 import { QuestionForm } from '../components/research/QuestionForm'
 import { Button } from '../components/ui'
-import { useConversation, type DocumentScope } from '../hooks/useConversation'
+import type { DocumentScope } from '../hooks/useConversation'
 import { useDocuments } from '../hooks/useDocuments'
+import { useAskSession } from '../state/askSession'
 
 export function AskPage() {
-  // Both functions are defined at module level, so the hooks get stable references.
-  const { turns, ask, retry, clear, isAsking } = useConversation(askQuestion)
+  // The conversation, draft, and "Search in" choice live above the pages
+  // (AskSessionProvider), so they're still here after visiting another page.
+  const { conversation, draft, setDraft, selectedDocumentId, setSelectedDocumentId } =
+    useAskSession()
+  const { turns, ask, retry, clear, isAsking } = conversation
+  // Reloaded on every visit, so newly processed documents appear.
+  // listDocuments is defined at module level, so it's a stable reference.
   const { state: documents } = useDocuments(listDocuments)
-
-  const [draft, setDraft] = useState('')
-  const [selectedDocumentId, setSelectedDocumentId] = useState(ALL_DOCUMENTS)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const readyDocuments =
@@ -50,6 +52,8 @@ export function AskPage() {
 
   return (
     <div className="flex flex-col">
+      {/* React moves <title> into the page's <head>: the browser tab's name. */}
+      <title>Ask · RagTrace</title>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader
           title="Ask your documents"

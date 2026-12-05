@@ -16,4 +16,6 @@ afterEach(() => {
   // Unmount rendered components so tests stay independent.
   cleanup()
   vi.unstubAllGlobals()
+  // The Ask page saves its conversation here; start every test fresh.
+  window.sessionStorage.clear()
 })

@@ -12,57 +12,81 @@ import { TopBar } from './TopBar'
  * - md screens and up: the sidebar is always visible on the left.
  * - Small screens: the sidebar is hidden behind a menu button and opens as a
  *   slide-over panel that closes on Escape, backdrop click, or navigation.
+ *   While it's open, the rest of the page is `inert`: it can't be clicked or
+ *   reached with Tab, so keyboard focus stays inside the menu.
  */
 export function AppShell() {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+  // Set when the menu closes, so focus can go back to the menu button.
+  const restoreFocusRef = useRef(false)
 
   function closeMobileNav() {
+    restoreFocusRef.current = true
     setIsMobileNavOpen(false)
-    // Return keyboard focus to where the user was before opening the menu.
-    menuButtonRef.current?.focus()
   }
+
+  // Return keyboard focus to the menu button after the menu has closed. This
+  // runs after the render that removes `inert`; an inert button can't be focused.
+  useEffect(() => {
+    if (!isMobileNavOpen && restoreFocusRef.current) {
+      restoreFocusRef.current = false
+      menuButtonRef.current?.focus()
+    }
+  }, [isMobileNavOpen])
 
   useEffect(() => {
     if (!isMobileNavOpen) return
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setIsMobileNavOpen(false)
-        menuButtonRef.current?.focus()
-      }
+      if (event.key === 'Escape') closeMobileNav()
     }
 
+    // On wide screens (Tailwind's md breakpoint, 48rem) the menu is hidden, so
+    // close it if the window grows (e.g. a phone is rotated). Otherwise the page
+    // would stay inert with no visible menu to close.
+    const wideScreen = window.matchMedia?.('(min-width: 48rem)')
+    function handleScreenChange() {
+      if (wideScreen?.matches) setIsMobileNavOpen(false)
+    }
+    handleScreenChange()
+
     document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
+    wideScreen?.addEventListener('change', handleScreenChange)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      wideScreen?.removeEventListener('change', handleScreenChange)
+    }
   }, [isMobileNavOpen])
 
   return (
     <div className="min-h-screen">
-      {/* Lets keyboard users jump past the navigation. Visible only when focused. */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow"
-      >
-        Skip to main content
-      </a>
+      <div inert={isMobileNavOpen}>
+        {/* Lets keyboard users jump past the navigation. Visible only when focused. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow"
+        >
+          Skip to main content
+        </a>
 
-      <TopBar
-        isNavOpen={isMobileNavOpen}
-        onMenuClick={() => setIsMobileNavOpen(true)}
-        menuButtonRef={menuButtonRef}
-      />
+        <TopBar
+          isNavOpen={isMobileNavOpen}
+          onMenuClick={() => setIsMobileNavOpen(true)}
+          menuButtonRef={menuButtonRef}
+        />
 
-      <div className="flex">
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 border-r border-line bg-surface md:block">
-          <Sidebar />
-        </aside>
+        <div className="flex">
+          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 border-r border-line bg-surface md:block">
+            <Sidebar />
+          </aside>
 
-        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
-          <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-            <Outlet />
-          </div>
-        </main>
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
+            <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+              <Outlet />
+            </div>
+          </main>
+        </div>
       </div>
 
       {isMobileNavOpen && (

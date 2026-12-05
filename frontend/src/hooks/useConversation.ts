@@ -23,6 +23,12 @@ export interface ConversationTurn {
 
 const FALLBACK_ERROR_MESSAGE = 'Something went wrong while answering your question.'
 
+/** The number after the highest "turn-N" id, so new ids never repeat old ones. */
+function nextTurnNumber(turns: readonly ConversationTurn[]): number {
+  const numbers = turns.map((turn) => Number(turn.id.replace('turn-', ''))).filter(Number.isInteger)
+  return numbers.length > 0 ? Math.max(...numbers) + 1 : 1
+}
+
 /**
  * Keeps the list of questions and answers shown on the Ask page.
  *
@@ -30,10 +36,12 @@ const FALLBACK_ERROR_MESSAGE = 'Something went wrong while answering your questi
  * so this is a list of independent questions displayed as a conversation.
  *
  * Pass a stable `asker` (defined outside the component, or memoized).
+ * `initialTurns` restores a saved conversation (see AskSessionProvider).
  */
-export function useConversation(asker: QuestionAsker) {
-  const [turns, setTurns] = useState<ConversationTurn[]>([])
-  const nextId = useRef(1)
+export function useConversation(asker: QuestionAsker, initialTurns: ConversationTurn[] = []) {
+  const [turns, setTurns] = useState<ConversationTurn[]>(initialTurns)
+  // New ids continue after the restored ones, so they never collide.
+  const nextId = useRef(nextTurnNumber(initialTurns))
 
   /** Replaces the response of one turn. Does nothing if the turn was cleared. */
   const setResponse = useCallback(

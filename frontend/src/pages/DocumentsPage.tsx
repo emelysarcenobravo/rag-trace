@@ -6,7 +6,8 @@ import { Button, Card, CardHeader } from '../components/ui'
 import { useDocuments } from '../hooks/useDocuments'
 import { formatCount } from '../lib/format'
 
-const UPLOAD_HINT = 'PDF files up to 10 MB.'
+// The Upload button is disabled until browser uploads are built; say why.
+const UPLOAD_HINT = 'Uploading from the browser is coming soon.'
 
 export function DocumentsPage() {
   // listDocuments is defined at module level, so it's the same function on every
@@ -20,6 +21,8 @@ export function DocumentsPage() {
 
   return (
     <>
+      {/* React moves <title> into the page's <head>: the browser tab's name. */}
+      <title>Documents · RagTrace</title>
       <PageHeader
         title="Documents"
         description="Upload PDFs to build the knowledge base your questions are answered from."
