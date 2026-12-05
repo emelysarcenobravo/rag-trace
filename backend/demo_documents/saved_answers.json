@@ -1,0 +1,157 @@
+{
+  "generated_at": "2026-12-05T23:57:07Z",
+  "model": "claude-sonnet-5",
+  "top_k": 5,
+  "answers": [
+    {
+      "file": "the-way-to-wealth.pdf",
+      "question": "What does Father Abraham say about wasting time?",
+      "answer": "Father Abraham, quoting Poor Richard, warns against wasting time, saying that since one is never sure of a minute, one should not throw away an hour. He explains that **leisure** is time for doing something useful, which the diligent man will obtain but the lazy man never will, distinguishing a **Life of Leisure** from a **Life of Laziness** [1]. He also urges people to **employ their time well** if they mean to gain leisure, and references the idea that constant small efforts—like dripping water wearing away stones—achieve great results over time, implying that time should not be squandered [2]. He further stresses urgency, saying one should work **today** rather than put things off, since 'One To-day is worth two To-morrows,' and advises doing tomorrow's task today rather than delaying [5].",
+      "citations": [
+        {
+          "source": 1,
+          "chunk_index": 6
+        },
+        {
+          "source": 2,
+          "chunk_index": 5
+        },
+        {
+          "source": 5,
+          "chunk_index": 4
+        }
+      ]
+    },
+    {
+      "file": "the-way-to-wealth.pdf",
+      "question": "What advice does the speech give about borrowing money?",
+      "answer": "The speech strongly warns against borrowing money, especially to buy luxuries or dress beyond one's means. It explains that going into debt gives a creditor **power over your liberty**, since the debtor must fear and appease the creditor, and may even be imprisoned or sold into servitude if unable to pay [1]. It states that **creditors have better memories than debtors** and are watchful of due dates, so debts come due sooner than expected [1][2]. The text declares that **\"The Borrower is a Slave to the Lender, and the Debtor to the Creditor,\"** and urges people to avoid this bondage by being industrious and frugal in order to **preserve freedom** [2]. It also warns that borrowing for fine clothing or \"superfluities\" is folly, since **pride and debt** lead to shame and ruin, and encourages people instead to consult their purse before indulging fancy [5][1].",
+      "citations": [
+        {
+          "source": 1,
+          "chunk_index": 12
+        },
+        {
+          "source": 2,
+          "chunk_index": 13
+        },
+        {
+          "source": 5,
+          "chunk_index": 11
+        }
+      ]
+    },
+    {
+      "file": "the-tell-tale-heart.pdf",
+      "question": "Why does the narrator insist he is not mad?",
+      "answer": "The narrator insists he is not mad by arguing that his disease only sharpened his senses rather than dulling or destroying them, giving him heightened, acute perception, especially hearing [1]. He claims that **madmen know nothing**, whereas he acted with great **caution**, **foresight**, and **wisdom**—carefully planning and executing his approach to the old man over many nights without detection, which he presents as evidence of a calm, calculating mind rather than a mad one [1], [4]. He also emphasizes his ability to tell the story **calmly** and **healthily**, asking rhetorically how a madman could have shown such wisdom in his methodical actions [1], [4].",
+      "citations": [
+        {
+          "source": 1,
+          "chunk_index": 0
+        },
+        {
+          "source": 4,
+          "chunk_index": 1
+        }
+      ]
+    },
+    {
+      "file": "the-tell-tale-heart.pdf",
+      "question": "What makes the narrator confess at the end?",
+      "answer": "At the end, the narrator confesses after being driven to a breaking point by what he perceives as the relentless **beating of the old man's heart**, even though the police officers had noticed nothing suspicious and were simply conversing. Overwhelmed by paranoia and guilt, he believes the sound grows louder and more unbearable until he can no longer bear the pretense, shrieking a full admission: **\"I admit the deed!\"** and telling them to **\"tear up the planks\"** because of the **\"hideous heart\"** he believes is still beating [3]. The earlier scenes show how deeply attuned he was to the old man's heartbeat and fear, suggesting this same obsessive sensitivity returns to torment him into confessing [3].",
+      "citations": [
+        {
+          "source": 3,
+          "chunk_index": 10
+        }
+      ]
+    },
+    {
+      "file": "the-gift-of-the-magi.pdf",
+      "question": "What does Della sell to buy Jim's present?",
+      "answer": "Della sells her **hair** to buy Jim's present. She goes to Madame's shop, where her long brown hair is cut off and sold for **twenty dollars** [1]. With this money she buys Jim a **platinum fob chain** for his watch [1], and later tells Jim, \"I had my hair cut off and sold because I couldn't have lived through Christmas without giving you a present\" [2].",
+      "citations": [
+        {
+          "source": 1,
+          "chunk_index": 3
+        },
+        {
+          "source": 2,
+          "chunk_index": 4
+        }
+      ]
+    },
+    {
+      "file": "the-gift-of-the-magi.pdf",
+      "question": "Why do both gifts turn out to be useless?",
+      "answer": "Both gifts become useless because each character sold the very possession the other's gift was meant to complement. Della sold her hair to buy Jim a **platinum fob chain** for his prized pocket watch [5], but Jim had sold that **watch** to buy Della the tortoise shell **combs** for her hair [1]. Since Jim no longer had the watch, the chain had nothing to attach to, and since Della had cut off her hair, the combs had no hair to adorn [1][4][5]. The narrator notes this irony, calling them **'two foolish children'** who 'most unwisely sacrificed for each other the greatest treasures of their house' [1].",
+      "citations": [
+        {
+          "source": 1,
+          "chunk_index": 6
+        },
+        {
+          "source": 4,
+          "chunk_index": 5
+        },
+        {
+          "source": 5,
+          "chunk_index": 3
+        }
+      ]
+    },
+    {
+      "file": "to-build-a-fire.pdf",
+      "question": "What advice had the old-timer at Sulphur Creek given the man?",
+      "answer": "The old-timer on Sulphur Creek had firmly advised that **no man should travel alone** in the Klondike **after fifty below** zero, insisting that a man should travel with a **partner** under such extreme cold conditions [1][3].",
+      "citations": [
+        {
+          "source": 1,
+          "chunk_index": 15
+        },
+        {
+          "source": 3,
+          "chunk_index": 20
+        }
+      ]
+    },
+    {
+      "file": "to-build-a-fire.pdf",
+      "question": "Why does the fire under the spruce tree go out?",
+      "answer": "The man built the first fire under a spruce tree instead of in the open because it was easier to pull twigs from the brush and drop them directly onto the fire. Each time he pulled a twig, he caused a slight, imperceptible agitation to the tree. Since no wind had blown for weeks, the tree's boughs were heavily **loaded with snow**. This repeated disturbance eventually caused a high bough to **capsize its load of snow**, which fell onto the boughs below and triggered a chain reaction that grew like an **avalanche**, engulfing the whole tree. The mass of snow then fell without warning onto the man and the fire, completely **blotting out the fire**, leaving only a mantle of fresh, disordered snow where it had burned [1].",
+      "citations": [
+        {
+          "source": 1,
+          "chunk_index": 16
+        }
+      ]
+    },
+    {
+      "file": "digital-services-playbook.pdf",
+      "question": "What does the playbook say about understanding what people need?",
+      "answer": "The playbook's **Play 1: Understand what people need** states that digital projects must begin by exploring and pinpointing the needs of the people who will use the service, and how the service fits into their lives [1]. Whether users are members of the public or government employees, policy makers must include real people in the design process from the beginning, and the needs of people—rather than government structures or silos—should guide technical and design decisions [1]. Teams are expected to continually **test products** with real people to stay honest about what matters [1]. Specific checklist steps include spending time early with current and prospective users, using both qualitative and quantitative research methods to determine goals, needs, and behaviors, testing prototypes with real people (in the field if possible), documenting findings, sharing them with the team and agency leadership, creating a prioritized list of **user stories**, and regularly testing the service as it is built to ensure it meets people's needs [1]. Key questions to consider include who the primary users are, what needs the service addresses, which people will struggle most, which research methods were used, what the key findings were, how findings were documented, and how often testing occurs with real people [1].",
+      "citations": [
+        {
+          "source": 1,
+          "chunk_index": 0
+        }
+      ]
+    },
+    {
+      "file": "digital-services-playbook.pdf",
+      "question": "What does 'default to open' mean in the playbook?",
+      "answer": "In the playbook, 'default to open' (Play 13) means collaborating in the open and publishing data publicly so the government can improve collectively, simplify public access to services and information, allow the public to contribute easily, and enable reuse by entrepreneurs, nonprofits, other agencies, and the public [5]. Practically, this includes offering users a mechanism to report **bugs and issues** and responding to them, providing datasets in their entirety through **bulk downloads and APIs**, ensuring data is explicitly in the **public domain** (e.g., via a Creative Commons Zero waiver), cataloging data in the agency's enterprise data inventory, maintaining rights to third-party data and custom software so they are **releasable and reusable** at no cost, creating versioned **APIs** for third parties and internal users when appropriate, publishing source code online when appropriate, and sharing the development process and progress publicly when appropriate [5][3].",
+      "citations": [
+        {
+          "source": 5,
+          "chunk_index": 10
+        },
+        {
+          "source": 3,
+          "chunk_index": 11
+        }
+      ]
+    }
+  ]
+}

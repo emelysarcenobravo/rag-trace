@@ -148,6 +148,12 @@ describe('askQuestion errors', () => {
       503,
     ],
     [
+      '429 usage limits (backend message kept)',
+      jsonResponse({ detail: "You've reached the limit of 20 questions per hour. Please try again later." }, 429),
+      "You've reached the limit of 20 questions per hour. Please try again later.",
+      429,
+    ],
+    [
       'unexpected 500 errors',
       new Response('Internal Server Error', { status: 500 }),
       SERVER_ERROR_MESSAGE,

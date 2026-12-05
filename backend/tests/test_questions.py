@@ -7,6 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services import usage_limits
+from app.services.document_access import VisibleDocument
 from tests.conftest import TEST_USER
 
 client = TestClient(app)
@@ -34,8 +36,8 @@ def test_ask_question_success():
             return_value=mock_result,
         ) as mock_answer,
         patch(
-            "app.api.routes.questions.document_is_visible",
-            return_value=True,
+            "app.api.routes.questions.get_visible_document",
+            return_value=VisibleDocument(filename="report.pdf", is_demo=False),
         ) as mock_visible,
     ):
         response = client.post(
@@ -182,3 +184,65 @@ def test_ask_question_claude_api_error_returns_502_and_logs_why(caplog, error, l
     assert response.json() == {"detail": "Unable to generate an answer. Please try again."}
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert logged in caplog.text
+
+
+def test_ask_question_over_the_limit_returns_429_with_retry_after():
+    with patch(
+        "app.api.routes.questions.answer_question",
+        side_effect=usage_limits.LimitExceeded("You've reached the limit.", retry_after_seconds=3600),
+    ):
+        response = client.post(
+            "/questions/ask", json={"question": "Why?"}, headers=BROWSER_ORIGIN
+        )
+
+    assert response.status_code == 429
+    assert response.json() == {"detail": "You've reached the limit."}
+    assert response.headers["retry-after"] == "3600"
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+def test_suggested_question_about_a_sample_uses_its_saved_answer():
+    document_id = str(uuid4())
+    saved = object()
+    with (
+        patch(
+            "app.api.routes.questions.get_visible_document",
+            return_value=VisibleDocument(filename="the-gift-of-the-magi.pdf", is_demo=True),
+        ),
+        patch("app.api.routes.questions.find_saved_answer", return_value=saved) as find,
+        patch("app.api.routes.questions.answer_question", return_value={"answer": "A", "citations": [], "sources": []}) as answer,
+    ):
+        client.post(
+            "/questions/ask",
+            json={"question": "What does Della sell?", "document_id": document_id},
+        )
+
+    find.assert_called_once_with("the-gift-of-the-magi.pdf", "What does Della sell?", 5)
+    assert answer.call_args.kwargs["saved_answer"] is saved
+
+
+def test_questions_about_own_documents_never_use_saved_answers():
+    with (
+        patch(
+            "app.api.routes.questions.get_visible_document",
+            return_value=VisibleDocument(filename="mine.pdf", is_demo=False),
+        ),
+        patch("app.api.routes.questions.find_saved_answer") as find,
+        patch("app.api.routes.questions.answer_question", return_value={"answer": "A", "citations": [], "sources": []}) as answer,
+    ):
+        client.post("/questions/ask", json={"question": "Why?", "document_id": str(uuid4())})
+
+    find.assert_not_called()
+    assert answer.call_args.kwargs["saved_answer"] is None
+
+
+def test_counting_toward_limits_happens_only_before_a_claude_call():
+    with (
+        patch("app.api.routes.questions.answer_question", return_value={"answer": "A", "citations": [], "sources": []}) as answer,
+        patch("app.api.routes.questions.usage_limits.check_and_record") as record,
+    ):
+        client.post("/questions/ask", json={"question": "Why?"})
+        record.assert_not_called()  # answer_question decides when to count
+
+        answer.call_args.kwargs["before_generation"]()
+        record.assert_called_once_with(TEST_USER.id, "question")

@@ -118,6 +118,7 @@ describe('uploadDocument errors', () => {
     ['a 422', 422, { detail: [{ msg: 'Field required' }] }, "The file couldn't be sent. Please choose the PDF again."],
     ['a 500 ingestion failure', 500, { detail: 'Document ingestion failed. Please try again.' }, 'Document ingestion failed. Please try again.'],
     ['a 500 without a body', 500, 'Internal Server Error', UPLOAD_FAILED_MESSAGE],
+    ['a 429 upload limit', 429, { detail: "You've reached the limit of 5 uploads per day. Please try again tomorrow." }, "You've reached the limit of 5 uploads per day. Please try again tomorrow."],
     ['a 503 database error', 503, { detail: 'Unable to save document metadata.' }, 'Unable to save document metadata.'],
   ])('shows a clear message for %s', async (_label, status, body, message) => {
     const pending = uploadDocument(makePdfFile())
