@@ -54,6 +54,7 @@ def test_evaluate_retrieval():
         query="What is RAG?",
         top_k=3,
         document_id=__import__("uuid").UUID(document_id),
+        visible_to=None,
     )
 
     assert result["total_questions"] == 1

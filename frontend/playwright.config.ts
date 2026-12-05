@@ -61,7 +61,8 @@ export default defineConfig({
     },
     {
       // Stands in for Supabase Auth; see e2e/support/fake_supabase_auth.py.
-      command: `python3 e2e/support/fake_supabase_auth.py ${FAKE_SUPABASE_AUTH_PORT}`,
+      // Runs with the backend's Python, which has PyJWT[crypto] for signing tokens.
+      command: `../backend/venv/bin/python e2e/support/fake_supabase_auth.py ${FAKE_SUPABASE_AUTH_PORT}`,
       url: `http://127.0.0.1:${FAKE_SUPABASE_AUTH_PORT}/health`,
       reuseExistingServer: false,
     },
@@ -79,6 +80,8 @@ export default defineConfig({
         ANTHROPIC_API_KEY: 'e2e-dummy-key',
         ANTHROPIC_MODEL: 'claude-e2e-fake',
         ANTHROPIC_BASE_URL: `http://127.0.0.1:${FAKE_ANTHROPIC_PORT}`,
+        // Verify sign-in tokens with the fake Supabase Auth's public key.
+        SUPABASE_URL: `http://127.0.0.1:${FAKE_SUPABASE_AUTH_PORT}`,
         // Use the real Claude code path (against the fake API), not fake answers.
         RAGTRACE_FAKE_ANSWERS: 'false',
       }),

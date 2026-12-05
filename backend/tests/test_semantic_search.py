@@ -5,6 +5,8 @@ import pytest
 
 from app.services.semantic_search import search_documents
 
+VIEWER = uuid4()
+
 
 def test_search_documents():
     document_id = uuid4()
@@ -42,7 +44,7 @@ def test_search_documents():
             mock_connection
         )
 
-        results = search_documents("What is semantic retrieval?")
+        results = search_documents("What is semantic retrieval?", visible_to=VIEWER)
 
     assert len(results) == 1
     assert results[0]["filename"] == "research.pdf"
@@ -53,19 +55,19 @@ def test_search_documents():
 
 def test_search_documents_empty_query():
     with pytest.raises(ValueError, match="Search query cannot be empty"):
-        search_documents("")
+        search_documents("", visible_to=None)
 
 
 def test_search_documents_whitespace_query():
     with pytest.raises(ValueError, match="Search query cannot be empty"):
-        search_documents("   ")
+        search_documents("   ", visible_to=None)
 
 
 def test_search_documents_invalid_top_k():
     with pytest.raises(ValueError, match="top_k must be greater than zero"):
-        search_documents("What is RAG?", top_k=0)
+        search_documents("What is RAG?", top_k=0, visible_to=None)
 
 
 def test_search_documents_negative_top_k():
     with pytest.raises(ValueError, match="top_k must be greater than zero"):
-        search_documents("What is RAG?", top_k=-1)
+        search_documents("What is RAG?", top_k=-1, visible_to=None)

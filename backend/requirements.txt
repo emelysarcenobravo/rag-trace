@@ -15,6 +15,7 @@ pgvector
 psycopg[binary]
 
 python-dotenv
+PyJWT[crypto]
 pydantic-settings
 
 pytest

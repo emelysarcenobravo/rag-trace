@@ -1,11 +1,14 @@
 import logging
+from typing import Annotated
 from uuid import UUID
 
 import anthropic
 import psycopg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.core.auth import CurrentUser, get_current_user
+from app.services.document_access import document_is_visible
 from app.services.rag_service import answer_question
 
 router = APIRouter()
@@ -13,6 +16,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 ANSWER_UNAVAILABLE_MESSAGE = "Unable to generate an answer. Please try again."
+DOCUMENT_NOT_FOUND_MESSAGE = "Document not found."
 
 
 def describe_claude_error(error: anthropic.APIError) -> str:
@@ -44,15 +48,27 @@ class QuestionRequest(BaseModel):
 
 
 @router.post("/ask")
-def ask_question(request: QuestionRequest):
+def ask_question(
+    request: QuestionRequest,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+):
     """
-    Answer a question using retrieved document context.
+    Answer a question using the documents the signed-in user may read:
+    their own uploads and the demo documents.
     """
     try:
+        # Asking about someone else's document gets the same 404 as a
+        # document that doesn't exist, so ids can't be probed.
+        if request.document_id is not None and not document_is_visible(
+            request.document_id, user.id
+        ):
+            raise HTTPException(status_code=404, detail=DOCUMENT_NOT_FOUND_MESSAGE)
+
         return answer_question(
             question=request.question,
             top_k=request.top_k,
             document_id=request.document_id,
+            visible_to=user.id,
         )
 
     except ValueError as error:

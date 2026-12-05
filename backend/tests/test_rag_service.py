@@ -5,6 +5,9 @@ import pytest
 
 from app.services.rag_service import answer_question
 
+# The user whose documents are searched (search itself is mocked here).
+VIEWER = uuid4()
+
 
 def test_answer_question():
     document_id = str(uuid4())
@@ -35,7 +38,7 @@ def test_answer_question():
             },
         ) as mock_generate,
     ):
-        result = answer_question("What retrieval method does RagTrace use?")
+        result = answer_question("What retrieval method does RagTrace use?", visible_to=VIEWER)
 
     assert result["answer"] == (
         "RagTrace uses semantic retrieval. [1]"
@@ -80,7 +83,7 @@ def test_answer_question_no_results():
             "app.services.rag_service.generate_answer",
         ) as mock_generate,
     ):
-        result = answer_question("What is in the document?")
+        result = answer_question("What is in the document?", visible_to=VIEWER)
 
     assert result["answer"] == (
         "I couldn't find relevant information "
@@ -94,12 +97,12 @@ def test_answer_question_no_results():
 
 def test_answer_question_empty_query():
     with pytest.raises(ValueError, match="Question cannot be empty"):
-        answer_question("")
+        answer_question("", visible_to=VIEWER)
 
 
 def test_answer_question_whitespace_query():
     with pytest.raises(ValueError, match="Question cannot be empty"):
-        answer_question("   ")
+        answer_question("   ", visible_to=VIEWER)
 
 
 def test_answer_question_truncates_long_excerpts():
@@ -130,7 +133,7 @@ def test_answer_question_truncates_long_excerpts():
             },
         ),
     ):
-        result = answer_question("What does the document say?")
+        result = answer_question("What does the document say?", visible_to=VIEWER)
 
     excerpt = result["sources"][0]["excerpt"]
 
@@ -153,7 +156,7 @@ def test_answer_question_uses_configured_top_k():
             return_value=mock_results,
         ) as mock_search,
     ):
-        answer_question("What is semantic retrieval?")
+        answer_question("What is semantic retrieval?", visible_to=VIEWER)
 
     mock_config.assert_called_once()
 
@@ -161,6 +164,7 @@ def test_answer_question_uses_configured_top_k():
         query="What is semantic retrieval?",
         top_k=3,
         document_id=None,
+        visible_to=VIEWER,
     )
 
 
@@ -177,6 +181,7 @@ def test_answer_question_uses_explicit_top_k():
         answer_question(
             "What is semantic retrieval?",
             top_k=2,
+            visible_to=VIEWER,
         )
 
     mock_config.assert_not_called()
@@ -185,6 +190,7 @@ def test_answer_question_uses_explicit_top_k():
         query="What is semantic retrieval?",
         top_k=2,
         document_id=None,
+        visible_to=VIEWER,
     )
 
 
@@ -218,4 +224,13 @@ def test_answer_question_rejects_unknown_citation():
             match="source that was not retrieved",
         ),
     ):
-        answer_question("What retrieval method does RagTrace use?")
+        answer_question("What retrieval method does RagTrace use?", visible_to=VIEWER)
+
+
+def test_answer_question_searches_only_the_users_documents():
+    with (
+        patch("app.services.rag_service.search_documents", return_value=[]) as mock_search,
+    ):
+        answer_question("What is in my documents?", top_k=3, visible_to=VIEWER)
+
+    assert mock_search.call_args.kwargs["visible_to"] == VIEWER

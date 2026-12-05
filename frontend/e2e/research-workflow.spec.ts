@@ -111,19 +111,30 @@ test('upload a PDF, see it Ready, ask about it, and check the answer’s sources
   })
   // Exactly one credential was sent: the dummy key (header name depends on the SDK version).
   expect(calls[0].auth_headers).toHaveLength(1)
-})
 
-test('the conversation is still there after visiting Documents', async ({ page }) => {
-  // Each test starts with a fresh browser, so ask once more, then navigate.
-  await page.getByRole('textbox', { name: 'Your question' }).fill('What are the plans for 2026?')
-  await page.keyboard.press('Enter')
-  const conversation = page.getByRole('log', { name: 'Conversation' })
-  await expect(conversation.getByRole('region', { name: 'Sources' })).toBeVisible()
-
+  // 6. The conversation is still there after visiting another page.
   await page.getByRole('link', { name: 'Documents', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Documents' })).toBeVisible()
   await page.getByRole('link', { name: 'Ask', exact: true }).click()
-
-  await expect(page.getByText('What are the plans for 2026?')).toBeVisible()
+  await expect(page.getByText('How much did revenue grow in 2025?')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Sources' })).toBeVisible()
+})
+
+
+test("another guest can't see or search the first guest's document", async ({ page }) => {
+  // A fresh browser and a new guest session (beforeEach). The Northwind report
+  // uploaded by the previous test's guest is still in the database.
+  await page.getByRole('link', { name: 'Documents', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'No documents yet' })).toBeVisible()
+  await expect(page.getByText('northwind-solar-report.pdf')).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Ask', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Your question' }).fill('How much did revenue grow in 2025?')
+  await page.keyboard.press('Enter')
+
+  // Nothing of theirs is searched, so there is no answer from their document.
+  const conversation = page.getByRole('log', { name: 'Conversation' })
+  await expect(conversation).toContainText("I couldn't find relevant information")
+  await expect(conversation.getByRole('region', { name: 'Sources' })).toHaveCount(0)
+  await expect(conversation).not.toContainText('Northwind')
 })

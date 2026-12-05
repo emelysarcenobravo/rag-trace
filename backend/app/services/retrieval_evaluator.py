@@ -45,6 +45,8 @@ def evaluate_retrieval(
             query=item["question"],
             top_k=k,
             document_id=UUID(item["document_id"]),
+            # Offline developer tool: evaluates retrieval over every document.
+            visible_to=None,
         )
 
         retrieved_ids = [
