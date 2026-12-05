@@ -20,6 +20,8 @@ export interface DocumentSummary {
   created_at: string | null
   /** Number of stored text chunks (0 if processing hasn't stored any). */
   chunk_count: number
+  /** True for the shared, public-domain sample documents (read-only). */
+  is_demo: boolean
 }
 
 /**
@@ -37,4 +39,18 @@ export interface UploadResult {
   extracted_characters: number
   chunk_count: number
   status: 'completed'
+}
+
+/**
+ * A sample document's credits and suggested questions, from GET /demo/samples
+ * (backend/demo_documents/manifest.json). Matched to documents by filename.
+ */
+export interface SampleDocument {
+  filename: string
+  title: string
+  author: string
+  genre: string
+  first_published: string
+  source_url: string
+  example_questions: string[]
 }

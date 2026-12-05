@@ -10,6 +10,7 @@ const BACKEND_ITEM = {
   status: 'completed',
   created_at: '2026-12-02T18:22:42.497320Z',
   chunk_count: 4,
+  is_demo: false,
 }
 
 describe('parseDocumentList', () => {
@@ -30,6 +31,7 @@ describe('parseDocumentList', () => {
     ['an unknown status', [{ ...BACKEND_ITEM, status: 'done' }]],
     ['a missing filename', [{ ...BACKEND_ITEM, filename: undefined }]],
     ['a string chunk_count', [{ ...BACKEND_ITEM, chunk_count: '4' }]],
+    ['a missing is_demo flag', [{ ...BACKEND_ITEM, is_demo: undefined }]],
     ['a null item', [null]],
   ])('rejects %s instead of guessing', (_label, body) => {
     expect(() => parseDocumentList(body)).toThrow(UNEXPECTED_RESPONSE_MESSAGE)

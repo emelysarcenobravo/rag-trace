@@ -58,9 +58,13 @@ describe('DocumentsPage', () => {
 
   it('shows the backend error message and recovers with "Try again"', async () => {
     const user = userEvent.setup()
-    mockedFetch()
-      .mockResolvedValueOnce(jsonResponse({ detail: 'Unable to retrieve documents.' }, 503))
-      .mockResolvedValueOnce(jsonResponse(DOCUMENTS))
+    let listCalls = 0
+    mockApi({
+      'GET /documents': () =>
+        ++listCalls === 1
+          ? jsonResponse({ detail: 'Unable to retrieve documents.' }, 503)
+          : jsonResponse(DOCUMENTS),
+    })
     renderPage()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unable to retrieve documents.')
@@ -68,7 +72,7 @@ describe('DocumentsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('list', { name: 'Documents' })).toBeInTheDocument()
-    expect(mockedFetch()).toHaveBeenCalledTimes(2)
+    expect(listCalls).toBe(2)
   })
 
   it('explains a connection failure when the backend is not running', async () => {
@@ -90,9 +94,11 @@ describe('DocumentsPage', () => {
 
   it('Refresh fetches the latest statuses from the backend', async () => {
     const user = userEvent.setup()
-    mockedFetch()
-      .mockResolvedValueOnce(jsonResponse([makeDocument({ status: 'processing' })]))
-      .mockResolvedValueOnce(jsonResponse([makeDocument({ status: 'completed' })]))
+    let listCalls = 0
+    mockApi({
+      'GET /documents': () =>
+        jsonResponse([makeDocument({ status: ++listCalls === 1 ? 'processing' : 'completed' })]),
+    })
     renderPage()
 
     expect(await screen.findByText('Processing', { selector: 'span' })).toBeInTheDocument()
@@ -100,7 +106,7 @@ describe('DocumentsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Refresh' }))
 
     expect(await screen.findByText('Ready')).toBeInTheDocument()
-    expect(mockedFetch()).toHaveBeenCalledTimes(2)
+    expect(listCalls).toBe(2)
   })
 
   it('disables Refresh while loading', () => {

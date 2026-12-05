@@ -1,0 +1,241 @@
+{
+  "description": "Public-domain sample documents for RagTrace's demo workspace. Loaded by scripts/seed_demo.py; PDFs built by scripts/build_demo_pdfs.py.",
+  "policy": "Every document is public domain in the United States and worldwide (authors who died more than 100 years ago, or a CC0 waiver), under 10 MB, and contains no images.",
+  "documents": [
+    {
+      "file": "the-way-to-wealth.pdf",
+      "source_text_file": "the-way-to-wealth.txt",
+      "title": "The Way to Wealth",
+      "author": {
+        "name": "Benjamin Franklin",
+        "born": 1706,
+        "died": 1790
+      },
+      "genre": "Essay (personal finance and thrift)",
+      "kind": "non-fiction",
+      "written_in": "United States (Philadelphia)",
+      "language": "English",
+      "translation": null,
+      "first_published": "Preface to Poor Richard Improved, the almanac for 1758, Philadelphia (the preface is dated July 7, 1757).",
+      "source": {
+        "name": "Project Gutenberg eBook #35508",
+        "url": "https://www.gutenberg.org/cache/epub/35508/pg35508.txt",
+        "catalog_url": "https://www.gutenberg.org/ebooks/35508",
+        "retrieved": "2026-12-05",
+        "sha256": "531383a817567cf6f5866d10a3c1853cd4e7a559c81d7d667dc57d972b43c6e8",
+        "edition": "Benjamin Franklin: Representative Selections, edited by Frank Luther Mott and Chester E. Jorgenson (American Book Company, 1936), as transcribed by Project Gutenberg's Distributed Proofreaders.",
+        "excerpt": "Lines 19668-20045 of the source file: from the heading 'THE WAY TO WEALTH' through the signature 'RICHARD SAUNDERS.'",
+        "notes": "Chosen over Project Gutenberg #20203 (an abridged appendix) and #43855 (an illustrated 1805 London reprint) because it reprints the complete 1758 text."
+      },
+      "copyright": {
+        "us": "Public domain: published 1758.",
+        "worldwide": "Public domain: the author died in 1790, more than 100 years ago.",
+        "notes": "The 1936 editors' introduction and notes are not included."
+      },
+      "annotations": "The 1936 edition has editorial footnotes. They are excluded and their markers (e.g. [53]) removed.",
+      "illustrations": "None included.",
+      "changes": [
+        "Footnote markers removed.",
+        "Transcribers' _underscore_ italics markers removed.",
+        "Converted to a text-only PDF. No words changed."
+      ],
+      "example_questions": [
+        "What does Father Abraham say about wasting time?",
+        "What advice does the speech give about borrowing money?"
+      ],
+      "pdf": {
+        "bytes": 51653,
+        "pages": 10,
+        "sha256": "f66400af45e63023f1066334d7eeabfdab33d0d5374ab73bd7a2e91a87808304",
+        "words": 3483
+      }
+    },
+    {
+      "file": "the-tell-tale-heart.pdf",
+      "source_text_file": "the-tell-tale-heart.txt",
+      "title": "The Tell-Tale Heart",
+      "author": {
+        "name": "Edgar Allan Poe",
+        "born": 1809,
+        "died": 1849
+      },
+      "genre": "Gothic horror (short story)",
+      "kind": "fiction",
+      "written_in": "United States",
+      "language": "English",
+      "translation": null,
+      "first_published": "The Pioneer (Boston), January 1843.",
+      "source": {
+        "name": "Project Gutenberg eBook #2148",
+        "url": "https://www.gutenberg.org/cache/epub/2148/pg2148.txt",
+        "catalog_url": "https://www.gutenberg.org/ebooks/2148",
+        "retrieved": "2026-12-05",
+        "sha256": "159989d413c3240447627d0964a15ad10e4535ba1d25e0468c02f9ecdab9e12e",
+        "edition": "The Works of Edgar Allan Poe, The Raven Edition, Volume II. The publisher and year are not stated by the source.",
+        "excerpt": "Lines 9279-9487 of the source file: the story from its title to its last line.",
+        "notes": null
+      },
+      "copyright": {
+        "us": "Public domain: published 1843.",
+        "worldwide": "Public domain: the author died in 1849, more than 100 years ago.",
+        "notes": null
+      },
+      "annotations": "None in the source text.",
+      "illustrations": "None included.",
+      "changes": [
+        "Transcribers' _underscore_ italics markers removed.",
+        "Converted to a text-only PDF. No words changed."
+      ],
+      "example_questions": [
+        "Why does the narrator insist he is not mad?",
+        "What makes the narrator confess at the end?"
+      ],
+      "pdf": {
+        "bytes": 43952,
+        "pages": 6,
+        "sha256": "3a896e2a8965d6b9ddc56723e6ac693d1e2ecec9becaf7d06f0dafc84dd4c605",
+        "words": 2079
+      }
+    },
+    {
+      "file": "the-gift-of-the-magi.pdf",
+      "source_text_file": "the-gift-of-the-magi.txt",
+      "title": "The Gift of the Magi",
+      "author": {
+        "name": "O. Henry (William Sydney Porter)",
+        "born": 1862,
+        "died": 1910
+      },
+      "genre": "Short story (holiday story with a twist ending)",
+      "kind": "fiction",
+      "written_in": "United States (New York)",
+      "language": "English",
+      "translation": null,
+      "first_published": "First collected in The Four Million (New York, 1906); first printed in a New York newspaper in December 1905.",
+      "source": {
+        "name": "Project Gutenberg eBook #2776",
+        "url": "https://www.gutenberg.org/cache/epub/2776/pg2776.txt",
+        "catalog_url": "https://www.gutenberg.org/ebooks/2776",
+        "retrieved": "2026-12-05",
+        "sha256": "6bb719852f2f0eb33db25613124d2d3c522dd3b879c187667ab31072bb2fb48d",
+        "edition": "The Four Million, O. Henry's 1906 collection. Project Gutenberg does not state which printing was transcribed.",
+        "excerpt": "Lines 385-611 of the source file: the story from its title to its last line.",
+        "notes": "The source file starts with an [Illustration] placeholder before the book title; it is outside the story and not included."
+      },
+      "copyright": {
+        "us": "Public domain: published 1905-1906.",
+        "worldwide": "Public domain: the author died in 1910, more than 100 years ago.",
+        "notes": null
+      },
+      "annotations": "None in the source text.",
+      "illustrations": "The source book has an illustration placeholder outside this story. None included.",
+      "changes": [
+        "Converted to a text-only PDF. No words changed."
+      ],
+      "example_questions": [
+        "What does Della sell to buy Jim's present?",
+        "Why do both gifts turn out to be useless?"
+      ],
+      "pdf": {
+        "bytes": 44317,
+        "pages": 6,
+        "sha256": "b00f9e2d255b3c94e8083dd3c290df3dcd35e4634633dc45a723f083cb0a72e1",
+        "words": 2066
+      }
+    },
+    {
+      "file": "to-build-a-fire.pdf",
+      "source_text_file": "to-build-a-fire.txt",
+      "title": "To Build a Fire",
+      "author": {
+        "name": "Jack London",
+        "born": 1876,
+        "died": 1916
+      },
+      "genre": "Adventure / naturalist fiction (short story)",
+      "kind": "fiction",
+      "written_in": "United States",
+      "language": "English",
+      "translation": null,
+      "first_published": "The Century Magazine, 1908 (this is the 1908 version, not London's different 1902 story of the same name); collected in Lost Face (1910).",
+      "source": {
+        "name": "Project Gutenberg eBook #2429",
+        "url": "https://www.gutenberg.org/cache/epub/2429/pg2429.txt",
+        "catalog_url": "https://www.gutenberg.org/ebooks/2429",
+        "retrieved": "2026-12-05",
+        "sha256": "1ffdf4b6e733fca15f7c4c57c409a6db4eb33129e8ff9a8f3dcc2867836b8c7d",
+        "edition": "Lost Face, transcribed by David Price from the 1919 Mills and Boon (London) printing, marked 'Entirely unabridged'.",
+        "excerpt": "Lines 1086-1680 of the source file: the story from its title to its last line.",
+        "notes": "The story and author are American; this particular printing is British."
+      },
+      "copyright": {
+        "us": "Public domain: published 1908.",
+        "worldwide": "Public domain: the author died in 1916, more than 100 years ago.",
+        "notes": null
+      },
+      "annotations": "None in the source text.",
+      "illustrations": "None included.",
+      "changes": [
+        "Transcribers' _underscore_ italics markers removed.",
+        "Converted to a text-only PDF. No words changed."
+      ],
+      "example_questions": [
+        "What advice had the old-timer at Sulphur Creek given the man?",
+        "Why does the fire under the spruce tree go out?"
+      ],
+      "pdf": {
+        "bytes": 65604,
+        "pages": 15,
+        "sha256": "edc8fd7d7963397fa1db4fd887ed4fa7c6d472e3372274439a324189683a2506",
+        "words": 7085
+      }
+    },
+    {
+      "file": "digital-services-playbook.pdf",
+      "source_text_file": "digital-services-playbook.txt",
+      "title": "The Digital Services Playbook",
+      "author": {
+        "name": "U.S. Digital Service (United States Government)",
+        "born": null,
+        "died": null
+      },
+      "genre": "Non-fiction (government technology and service design guidance)",
+      "kind": "non-fiction",
+      "written_in": "United States",
+      "language": "English",
+      "translation": null,
+      "first_published": "August 2014 (playbook.cio.gov). This text includes revisions through 2020-08-11, the last change to the plays.",
+      "source": {
+        "name": "usds/playbook on GitHub",
+        "url": "https://github.com/usds/playbook/tree/f5d71f1939efe87db9f0be414bcfa7c489e01c19/_plays",
+        "catalog_url": "https://github.com/usds/playbook",
+        "retrieved": "2026-12-05",
+        "sha256": null,
+        "edition": "Commit f5d71f1939efe87db9f0be414bcfa7c489e01c19 (2025-10-20). The plays' text was last changed on 2020-08-11 (commit 95937ed); later changes affect only the website template.",
+        "excerpt": "All 13 plays (_plays/01.md to _plays/13.md), in order, with each play's number and title from its front matter.",
+        "notes": "The repository README states: 'As a work of the United States Government, this project is in the public domain within the United States. Additionally, we waive copyright and related rights in the work worldwide through the CC0 1.0 Universal public domain dedication.'"
+      },
+      "copyright": {
+        "us": "Public domain: a work of the United States Government (17 U.S.C. 105).",
+        "worldwide": "Public domain: CC0 1.0 Universal waiver stated by the publisher.",
+        "notes": "The website's logo and images are not part of the plays and are not used."
+      },
+      "annotations": "None.",
+      "illustrations": "None in the plays. The website logo is not included.",
+      "changes": [
+        "Converted from Markdown: link addresses and formatting symbols removed; link text kept.",
+        "Converted to a text-only PDF. No words changed."
+      ],
+      "example_questions": [
+        "What does the playbook say about understanding what people need?",
+        "What does 'default to open' mean in the playbook?"
+      ],
+      "pdf": {
+        "bytes": 53344,
+        "pages": 12,
+        "sha256": "eb47d140a1a1c7c5cef3c74016ac236f410ee2e27d7dd1b5b597cf8c880a4330",
+        "words": 3637
+      }
+    }
+  ]
+}

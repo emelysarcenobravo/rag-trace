@@ -10,7 +10,8 @@
 #    the backend on port 8001 (pointed at the container and the fake API, with
 #    a dummy key), and the frontend on port 5173.
 # 3. Always cleans up, even if tests fail: deletes the PDF files the tests
-#    uploaded (only IDs found in the test database) and removes the container.
+#    uploaded (only IDs found in the test database; the sample documents are
+#    stored in backend/demo_documents, not uploads/) and removes the container.
 set -euo pipefail
 
 CONTAINER="ragtrace-e2e-db"
@@ -57,6 +58,11 @@ done
 docker exec "$CONTAINER" psql -U postgres -h 127.0.0.1 -tAc "SELECT 1 FROM documents LIMIT 1" >/dev/null
 
 export E2E_DATABASE_URL="postgresql://postgres:$PASSWORD@127.0.0.1:$HOST_PORT/postgres"
+
+# Load the public-domain sample documents, like a real deployment would.
+# Sample files live in backend/demo_documents, so cleanup never touches them.
+echo "Loading sample documents into the test database…"
+(cd "$BACKEND_DIR" && DATABASE_URL="$E2E_DATABASE_URL" venv/bin/python -m scripts.seed_demo)
 
 cd "$FRONTEND_DIR"
 npx playwright test "$@"
