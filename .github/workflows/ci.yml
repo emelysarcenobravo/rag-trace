@@ -64,3 +64,104 @@ jobs:
 
       - name: Run backend tests
         run: python -m pytest tests/ -v
+  frontend:
+    name: Frontend Checks
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm ci installs exactly what package-lock.json lists.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check code quality with oxlint
+        run: npm run lint
+
+      - name: Run unit and integration tests
+        run: npm test
+
+      # Also type-checks the app and the end-to-end test files.
+      - name: Build for production
+        run: npm run build
+
+  e2e:
+    name: End-to-End Tests
+    runs-on: ubuntu-latest
+    # Skip the slower end-to-end run when the quick frontend checks already failed.
+    needs: frontend
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      # playwright.config.ts starts the backend with backend/venv/bin/uvicorn.
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m venv venv
+          venv/bin/python -m pip install --upgrade pip
+          venv/bin/pip install -r requirements.txt
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      # Reuse the downloaded browser and embedding model between runs.
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: huggingface-all-MiniLM-L6-v2
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      # Starts a throwaway Postgres + pgvector container and a fake Anthropic
+      # API (no API key or secrets are needed), then runs the browser tests.
+      - name: Run end-to-end tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: frontend/test-results/
+          retention-days: 7
