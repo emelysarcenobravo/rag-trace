@@ -21,3 +21,20 @@ export interface DocumentSummary {
   /** Number of stored text chunks (0 if processing hasn't stored any). */
   chunk_count: number
 }
+
+/**
+ * The 201 response from POST /documents/upload.
+ * Mirrors the dict returned by upload_document() in
+ * backend/app/api/routes/documents.py. The backend processes the PDF during
+ * the request, so a successful upload is already "completed".
+ */
+export interface UploadResult {
+  message: string
+  /** UUID */
+  document_id: string
+  filename: string
+  page_count: number
+  extracted_characters: number
+  chunk_count: number
+  status: 'completed'
+}
