@@ -5,6 +5,7 @@ from app.services.document_ingestion import (
     ingest_document,
     update_document_status,
 )
+from tests.conftest import TEST_USER
 
 
 def test_document_ingestion_pipeline_with_postgres():
@@ -18,15 +19,17 @@ def test_document_ingestion_pipeline_with_postgres():
                 id,
                 filename,
                 file_type,
-                storage_path
+                storage_path,
+                owner_id
             )
-            VALUES (%s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s)
             """,
             (
                 document_id,
                 "integration_test.pdf",
                 "application/pdf",
                 f"uploads/{document_id}.pdf",
+                TEST_USER.id,
             ),
         )
 

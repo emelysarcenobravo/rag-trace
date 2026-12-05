@@ -11,17 +11,16 @@ Implements only what the app uses:
   GET  /auth/v1/user,  PUT /auth/v1/user       (read / update user_metadata)
   POST /auth/v1/logout
 
-Tokens are JWT-shaped (HS256, signed with a test-only secret). Uses only the
-Python standard library and listens on 127.0.0.1 only.
-Run: python3 fake_supabase_auth.py [port]   (default 8789)
+Like real Supabase, tokens are signed with an ES256 key, and the public half
+is published at /auth/v1/.well-known/jwks.json, so the real backend verifies
+them exactly as it verifies Supabase's. The key is generated fresh on every
+start and never leaves this process.
+
+Needs PyJWT[crypto] (run it with the backend's virtual environment Python).
+Listens on 127.0.0.1 only.
+Run: backend/venv/bin/python fake_supabase_auth.py [port]   (default 8789)
 """
 
-# Lets older Python 3 versions read the "str | None" type hints below.
-from __future__ import annotations
-
-import base64
-import hashlib
-import hmac
 import json
 import sys
 import time
@@ -29,32 +28,39 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-TEST_SIGNING_SECRET = b"ragtrace-e2e-test-secret-not-for-production"
+import jwt
+from cryptography.hazmat.primitives.asymmetric import ec
+
 TOKEN_LIFETIME_SECONDS = 3600
+SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
+KEY_ID = "e2e-test-key"
+
+# Set in main(): tokens name this server as their issuer, like Supabase does.
+issuer = ""
 
 users_by_id: dict[str, dict] = {}
 passwords_by_email: dict[str, tuple[str, str]] = {}  # email -> (password, user id)
 user_id_by_token: dict[str, str] = {}  # access and refresh tokens -> user id
 
 
-def b64url(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+def public_jwks() -> dict:
+    """The public signing key, in the format Supabase publishes (JWKS)."""
+    public_jwk = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(SIGNING_KEY.public_key()))
+    return {"keys": [{**public_jwk, "kid": KEY_ID, "alg": "ES256", "use": "sig"}]}
 
 
 def make_jwt(user: dict, expires_at: int) -> str:
-    header = {"alg": "HS256", "typ": "JWT"}
     claims = {
         "sub": user["id"],
         "aud": "authenticated",
         "role": "authenticated",
+        "iss": issuer,
         "email": user["email"] or "",
         "is_anonymous": user["is_anonymous"],
         "exp": expires_at,
         "iat": int(time.time()),
     }
-    signing_input = f"{b64url(json.dumps(header).encode())}.{b64url(json.dumps(claims).encode())}"
-    signature = hmac.new(TEST_SIGNING_SECRET, signing_input.encode(), hashlib.sha256).digest()
-    return f"{signing_input}.{b64url(signature)}"
+    return jwt.encode(claims, SIGNING_KEY, algorithm="ES256", headers={"kid": KEY_ID})
 
 
 def new_user(email: str | None, metadata: dict) -> dict:
@@ -128,6 +134,8 @@ class FakeSupabaseAuthHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/health":
             self._send(200, {"status": "ok"})
+        elif path == "/auth/v1/.well-known/jwks.json":
+            self._send(200, public_jwks())
         elif path == "/auth/v1/user":
             user = self._current_user()
             self._send(*((200, user) if user else auth_error(401, "bad_jwt", "Invalid token")))
@@ -190,7 +198,9 @@ class FakeSupabaseAuthHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    global issuer
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8789
+    issuer = f"http://127.0.0.1:{port}/auth/v1"
     server = ThreadingHTTPServer(("127.0.0.1", port), FakeSupabaseAuthHandler)
     print(f"Fake Supabase Auth listening on http://127.0.0.1:{port}", flush=True)
     server.serve_forever()

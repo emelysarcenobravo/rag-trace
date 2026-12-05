@@ -208,10 +208,15 @@ EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 ANTHROPIC_API_KEY=your_anthropic_api_key
 ANTHROPIC_MODEL=your_claude_model
 
+# Supabase Auth: the backend checks sign-in tokens with this project's public keys.
+SUPABASE_URL=http://127.0.0.1:54321
+
 RETRIEVAL_TOP_K=3
 ```
 
 Replace the Anthropic placeholders with your own API key and supported Claude model.
+
+Every API request (except health checks) needs a Supabase sign-in token. The backend verifies it with the project's *public* signing keys (`SUPABASE_URL/auth/v1/.well-known/jwks.json`), so no Supabase secret is needed. Each user sees only their own documents plus the shared demo documents.
 
 #### Optional: fake answers for development
 
@@ -262,6 +267,17 @@ npm run dev
 ```
 
 The app runs at `http://localhost:5173`. Visitors choose **Try the demo**, **Continue as guest** (both use Supabase anonymous sign-ins, enabled in `supabase/config.jsonc`), or **Sign in** with email and password. After changing `supabase/config.jsonc`, restart Supabase with `supabase stop && supabase start`.
+
+### Claiming documents uploaded before accounts existed
+
+Documents created before private documents were added have no owner, so nobody can see them. Sign up in the app, then assign them to your account from the `backend/` directory:
+
+```bash
+python -m scripts.claim_documents --email you@example.com         # preview
+python -m scripts.claim_documents --email you@example.com --yes   # apply
+```
+
+It never marks documents as demo documents.
 
 ## Database Setup
 

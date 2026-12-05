@@ -9,9 +9,14 @@ def answer_question(
     question: str,
     top_k: int | None = None,
     document_id: UUID | None = None,
+    *,
+    visible_to: UUID | None,
 ) -> dict:
     """
     Retrieve relevant document chunks and generate an answer with citations.
+
+    Only documents visible to `visible_to` (the user's own and the demo
+    documents) are searched; see search_documents.
     """
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
@@ -25,6 +30,7 @@ def answer_question(
         query=question,
         top_k=top_k,
         document_id=document_id,
+        visible_to=visible_to,
     )
 
     if not results:

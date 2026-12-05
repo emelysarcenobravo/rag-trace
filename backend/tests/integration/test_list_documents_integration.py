@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_connection
 from app.main import app
+from tests.conftest import TEST_USER
 
 client = TestClient(app)
 
@@ -20,19 +21,21 @@ def test_list_documents_with_postgres():
         cursor.execute(
             """
             INSERT INTO documents (
-                id, filename, file_type, storage_path, status, created_at
+                id, filename, file_type, storage_path, status, created_at, owner_id
             )
             VALUES
-                (%s, %s, 'application/pdf', NULL, 'completed', %s),
-                (%s, %s, 'application/pdf', NULL, 'failed', %s)
+                (%s, %s, 'application/pdf', NULL, 'completed', %s, %s),
+                (%s, %s, 'application/pdf', NULL, 'failed', %s, %s)
             """,
             (
                 newer_id,
                 "integration_list_newer.pdf",
                 newer_created_at,
+                TEST_USER.id,
                 older_id,
                 "integration_list_older.pdf",
                 older_created_at,
+                TEST_USER.id,
             ),
         )
 

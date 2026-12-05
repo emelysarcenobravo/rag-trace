@@ -5,6 +5,7 @@ from app.db.database import get_connection
 from app.services.embeddings import generate_embeddings
 from app.services.semantic_search import search_documents
 from app.services.vector_store import store_document_chunks
+from tests.conftest import TEST_USER
 
 
 def test_semantic_search_with_postgres():
@@ -42,13 +43,14 @@ def test_semantic_search_with_postgres():
         with get_connection() as connection, connection.cursor() as cursor:
             cursor.execute(
                 """
-                    INSERT INTO documents (id, filename, file_type)
-                    VALUES (%s, %s, %s)
+                    INSERT INTO documents (id, filename, file_type, owner_id)
+                    VALUES (%s, %s, %s, %s)
                     """,
                 (
                     document_id,
                     "semantic-retrieval-test.pdf",
                     "application/pdf",
+                    TEST_USER.id,
                 ),
             )
 
@@ -70,6 +72,7 @@ def test_semantic_search_with_postgres():
             query="How does RagTrace find relevant information?",
             top_k=3,
             document_id=document_id,
+            visible_to=TEST_USER.id,
         )
 
         # Verify retrieval.

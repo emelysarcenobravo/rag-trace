@@ -3,6 +3,7 @@ from uuid import uuid4
 from app.db.database import get_connection
 from app.services.embeddings import generate_embeddings
 from app.services.vector_store import store_document_chunks
+from tests.conftest import TEST_USER
 
 
 def test_store_document_chunks_with_postgres():
@@ -26,13 +27,14 @@ def test_store_document_chunks_with_postgres():
         with get_connection() as connection, connection.cursor() as cursor:
             cursor.execute(
                 """
-                    INSERT INTO documents (id, filename, file_type)
-                    VALUES (%s, %s, %s)
+                    INSERT INTO documents (id, filename, file_type, owner_id)
+                    VALUES (%s, %s, %s, %s)
                     """,
                 (
                     document_id,
                     "vector-storage-test.pdf",
                     "application/pdf",
+                    TEST_USER.id,
                 ),
             )
 

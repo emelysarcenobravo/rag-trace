@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from tests.conftest import TEST_USER
 
 client = TestClient(app)
 
@@ -27,10 +28,16 @@ def test_ask_question_success():
         ],
     }
 
-    with patch(
-        "app.api.routes.questions.answer_question",
-        return_value=mock_result,
-    ) as mock_answer:
+    with (
+        patch(
+            "app.api.routes.questions.answer_question",
+            return_value=mock_result,
+        ) as mock_answer,
+        patch(
+            "app.api.routes.questions.document_is_visible",
+            return_value=True,
+        ) as mock_visible,
+    ):
         response = client.post(
             "/questions/ask",
             json={
@@ -50,6 +57,9 @@ def test_ask_question_success():
     assert called_arguments["question"] == "What are the main findings?"
     assert called_arguments["top_k"] == 5
     assert called_arguments["document_id"] == UUID(document_id)
+    # Only the signed-in user's documents (and demo documents) are searched.
+    assert called_arguments["visible_to"] == TEST_USER.id
+    mock_visible.assert_called_once_with(UUID(document_id), TEST_USER.id)
 
 
 def test_ask_question_empty_query():
