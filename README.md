@@ -1,142 +1,181 @@
 # RagTrace
 
-RagTrace is a Retrieval-Augmented Generation (RAG) document research application that allows users to upload PDF documents, retrieve relevant information through semantic search, and ask questions using AI-generated answers grounded in document content.
+**Ask your PDFs questions and check every answer.** RagTrace is a Retrieval-Augmented Generation (RAG) research assistant: it finds the passages in your documents that are relevant to a question, has Claude answer from those passages only, and shows the document, page, and passage behind every claim.
 
-The backend combines document processing, vector-based retrieval, and Claude-powered answer generation to provide contextual responses with source citations.
+**Live demo: [rag-trace-eta.vercel.app](https://rag-trace-eta.vercel.app)**: click **Try the demo** to ask questions about five public-domain sample documents, no sign-up needed. (If nobody has used it for a while, the server takes a few seconds to wake up.)
 
-## Project Status
+![RagTrace demo: asking a question about a sample document, reading the cited answer and its source passages, then browsing the sample documents](docs/images/ragtrace-demo.gif)
 
-**Full application implemented and ready to deploy.** The React frontend and FastAPI backend support accounts, guests, and a read-only demo workspace with public-domain samples; PDF upload with private storage; semantic search; Claude answers with page-level citations; usage limits; and bot protection. See [Deployment](#deployment).
+## Table of Contents
+
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [Project Structure](#project-structure)
+- [Documentation](#documentation)
+- [Getting Started](#getting-started)
+- [Sample documents (demo workspace)](#sample-documents-demo-workspace)
+- [Database Setup](#database-setup)
+- [Testing](#testing)
+- [Deployment](#deployment)
 
 ## Features
 
-- **PDF Upload:** Upload PDF documents through a FastAPI endpoint.
-- **Document Processing:** Extract text and page metadata from uploaded PDFs.
-- **Text Chunking:** Split extracted text into smaller, manageable chunks.
-- **Embedding Generation:** Generate semantic embeddings using Sentence Transformers.
-- **Vector Storage:** Store document chunks and embeddings in PostgreSQL with pgvector.
-- **Semantic Search:** Retrieve relevant document chunks using vector similarity.
-- **Automated Ingestion:** Process uploaded documents through extraction, chunking, embedding, and storage.
-- **AI-Powered Q&A:** Generate answers using Anthropic Claude based on retrieved document context.
-- **Source Citations:** Include source document information, page numbers, and relevant excerpts in responses.
-- **Retrieval Evaluation:** Evaluate retrieval performance using a test dataset and evaluation metrics.
-- **Automated Testing:** Unit and integration tests using pytest.
-- **Continuous Integration:** GitHub Actions runs automated checks and tests.
+**For people using it**
+
+- **Three ways in:** a read-only **demo** with sample documents, a **guest** workspace (no sign-up; uploads are deleted after 24 hours), or an **account** (email and password) that keeps its documents.
+- **PDF upload** with a progress bar; text is extracted page by page, split into chunks, and embedded for search.
+- **Grounded answers with citations:** every claim links to the document, page, and passage it came from, with the matching words highlighted. You can also open all retrieved passages to see what the answer was based on.
+- **Search one document or all of them.**
+- **Private documents:** each person sees only their own uploads plus the shared samples, enforced by the database (row-level security). Accounts' PDFs are kept in private storage and can be downloaded again.
+
+**Under the hood**
+
+- **RAG pipeline:** PyMuPDF text extraction → 500-token chunks with 75-token overlap → all-MiniLM-L6-v2 embeddings → pgvector cosine-similarity search → Claude answer generation constrained to the retrieved passages.
+- **Retrieval evaluation** against a labeled test set (`backend/app/evaluate_retrieval.py`).
+- **Cost and abuse protection:** per-user and site-wide usage limits, saved answers for the demo's suggested questions (no API cost), automatic cleanup of guest data, and optional Cloudflare Turnstile bot protection.
+- **Security:** the Anthropic API key stays on the server; sign-in tokens are verified on every request; secrets live in Google Secret Manager; deploys use keyless authentication.
+- **Testing and CI:** pytest, Vitest, and Playwright end-to-end tests run on every pull request; merges to `main` deploy automatically.
 
 ## Technology Stack
 
 | Category | Technologies |
 |---|---|
-| Backend | Python, FastAPI |
-| Database | PostgreSQL, pgvector |
-| Local Database Environment | Supabase CLI, Docker |
-| Document Processing | PyMuPDF |
-| Embeddings | Sentence Transformers, all-MiniLM-L6-v2 |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Lucide icons |
+| Backend | Python 3.11, FastAPI, Uvicorn |
 | AI / LLM | Anthropic Claude API |
-| Testing | pytest |
-| Code Quality | Ruff |
-| CI/CD | GitHub Actions |
-| API Testing | Postman, Swagger UI |
-
-**Planned:** React frontend and cloud deployment.
+| Retrieval | Sentence Transformers (all-MiniLM-L6-v2), pgvector, tiktoken |
+| Document processing | PyMuPDF |
+| Database | PostgreSQL with pgvector (Supabase) |
+| Authentication | Supabase Auth (email and password, anonymous guests), JWT verification with PyJWT |
+| File storage | Supabase Storage (private bucket with per-user access policies) |
+| Cloud and hosting | **Google Cloud Run** (API in Docker), **Google Artifact Registry**, **Google Secret Manager**, **Vercel** (website), **Supabase** (database, auth, storage) |
+| CI/CD | GitHub Actions, Workload Identity Federation (keyless deploys to Google Cloud) |
+| Security | Row-level security, usage limits, Cloudflare Turnstile (optional) |
+| Testing | pytest, Vitest, React Testing Library, Playwright |
+| Code quality | Ruff, oxlint, TypeScript |
+| Local development | Docker, Supabase CLI |
 
 ## System Architecture
 
-```text
-                 PDF Upload
-                     |
-                     v
-             Document Processing
-                     |
-                     v
-               Text Extraction
-                     |
-                     v
-                Text Chunking
-                     |
-                     v
-             Embedding Generation
-                     |
-                     v
-           PostgreSQL + pgvector
-                     |
-                     v
-               User Question
-                     |
-                     v
-              Semantic Search
-                     |
-                     v
-            Relevant Document Chunks
-                     |
-                     v
-              Context Assembly
-                     |
-                     v
-             Anthropic Claude API
-                     |
-                     v
-             Grounded AI Response
-                     |
-                     v
-             Source Citations
+### How the pieces are deployed
+
+```mermaid
+flowchart LR
+    user(["Visitor's browser"])
+
+    subgraph vercel["Vercel"]
+        web["React website<br/>(static files)"]
+    end
+
+    subgraph gcp["Google Cloud"]
+        api["Cloud Run<br/>FastAPI API in Docker<br/>scales to zero when idle"]
+        secrets[("Secret Manager<br/>Anthropic key, database URL")]
+        registry[("Artifact Registry<br/>Docker images")]
+    end
+
+    subgraph supabase["Supabase"]
+        auth["Auth<br/>accounts and guests"]
+        db[("Postgres + pgvector<br/>documents, chunks, embeddings")]
+        storage[("Storage<br/>private PDF bucket")]
+    end
+
+    claude["Anthropic<br/>Claude API"]
+    actions["GitHub Actions<br/>CI, deploy, keep-active"]
+
+    user -->|"loads the site"| web
+    user -->|"signs in"| auth
+    user -->|"API calls with sign-in token"| api
+    api -->|"verifies tokens"| auth
+    api -->|"SQL, vector search"| db
+    api -->|"PDFs, as the signed-in user"| storage
+    api -->|"question + passages"| claude
+    secrets -.->|"read at startup"| api
+    actions -->|"builds and pushes image<br/>(keyless sign-in)"| registry
+    registry -->|"deploys"| api
+    actions -.->|"/health/db every 3 days"| api
+```
+
+The browser talks to three services: Vercel for the website, Supabase for signing in, and the API on Cloud Run for everything else. Only the API holds the Anthropic key and the database connection; the website has only public values.
+
+### How a question is answered
+
+```mermaid
+flowchart TB
+    subgraph upload["When a PDF is uploaded"]
+        direction LR
+        pdf["PDF"] --> extract["Extract text<br/>page by page<br/>(PyMuPDF)"]
+        extract --> chunk["Split into chunks<br/>500 tokens,<br/>75 overlap"]
+        chunk --> embed["Embed each chunk<br/>(all-MiniLM-L6-v2)"]
+        embed --> store[("pgvector")]
+    end
+
+    subgraph ask["When a question is asked"]
+        direction LR
+        question["Question"] --> qembed["Embed the<br/>question"]
+        qembed --> search["Find the closest chunks<br/>in documents the user<br/>may see"]
+        search --> claudeStep["Claude answers<br/>using only those<br/>passages"]
+        claudeStep --> answer["Answer with<br/>citations:<br/>document, page, passage"]
+    end
+
+    store --> search
 ```
 
 ## Project Structure
 
 ```text
 RagTrace/
-├── .github/
-│   └── workflows/
-│       └── ci.yml
+├── .github/workflows/
+│   ├── ci.yml                  # Backend, frontend, and end-to-end checks on every pull request
+│   ├── deploy-backend.yml      # Builds and deploys the API to Cloud Run after CI passes on main
+│   └── keep-active.yml         # Calls the API every 3 days so the database doesn't pause
 ├── backend/
 │   ├── app/
-│   │   ├── api/
-│   │   │   └── routes/
-│   │   │       ├── documents.py
-│   │   │       └── questions.py
-│   │   ├── core/
-│   │   │   └── config.py
-│   │   ├── db/
-│   │   │   ├── database.py
-│   │   │   └── schema.sql
-│   │   ├── services/
-│   │   │   ├── answer_generation.py
-│   │   │   ├── chunking.py
-│   │   │   ├── document_ingestion.py
-│   │   │   ├── document_processor.py
-│   │   │   ├── embeddings.py
-│   │   │   ├── rag_service.py
-│   │   │   ├── retrieval_evaluation.py
-│   │   │   ├── retrieval_evaluator.py
-│   │   │   ├── semantic_search.py
-│   │   │   └── vector_store.py
-│   │   ├── evaluate_retrieval.py
-│   │   └── main.py
-│   ├── tests/
-│   │   ├── fixtures/
-│   │   │   └── retrieval_eval.json
-│   │   ├── integration/
-│   │   │   ├── check_database_connection.py
-│   │   │   ├── test_document_ingestion_integration.py
-│   │   │   ├── test_semantic_search_integration.py
-│   │   │   └── test_vector_store_integration.py
-│   │   └── [unit test files]
-│   ├── requirements.txt
-│   └── .env (local only, not committed)
+│   │   ├── api/routes/         # documents, questions, demo endpoints
+│   │   ├── core/               # settings, sign-in token checks
+│   │   ├── db/                 # database connection
+│   │   ├── services/           # PDF processing, chunking, embeddings, search, answers,
+│   │   │                       # storage, usage limits, cleanup
+│   │   └── main.py             # FastAPI app
+│   ├── demo_documents/         # Public-domain sample PDFs, their text, provenance, saved answers
+│   ├── scripts/                # seed samples, cleanup, claim old documents, build sample PDFs
+│   ├── tests/                  # pytest unit and integration tests
+│   ├── Dockerfile              # The API's container image (used by Cloud Run)
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── api/                # Calls to the backend
+│   │   ├── auth/               # Sign-in (Supabase), guests, bot protection
+│   │   ├── components/         # Documents, research (answers, citations), layout, UI
+│   │   ├── pages/              # Welcome, Ask, Documents, Sign in
+│   │   └── App.tsx
+│   ├── e2e/                    # Playwright end-to-end tests
+│   └── vercel.json             # Page routing and security headers on Vercel
 ├── supabase/
-│   ├── migrations/
-│   │   └── 20261203000000_initial_schema.sql
-│   └── config.jsonc
-├── README.md
-└── docker-compose.yml
+│   ├── migrations/             # Tables, row-level security, usage limits, storage bucket
+│   └── config.jsonc            # Local Supabase settings
+├── docs/
+│   ├── deployment.md           # Step-by-step deployment guide
+│   └── images/                 # README images
+└── README.md
 ```
+
+## Documentation
+
+| Document | What's in it |
+|---|---|
+| [docs/deployment.md](docs/deployment.md) | Step-by-step guide to putting RagTrace online: Supabase, Google Cloud Run, Vercel, and Cloudflare Turnstile |
+| [frontend/README.md](frontend/README.md) | Frontend setup, scripts, and environment variables |
+| [backend/demo_documents/manifest.json](backend/demo_documents/manifest.json) | Source, license, and every change for each sample document |
+| [supabase/migrations/](supabase/migrations/) | The database schema and its security rules, one file per change |
+| [.github/workflows/](.github/workflows/) | CI, deployment, and keep-active workflows (each explains itself in comments) |
 
 ## Getting Started
 
 ### Prerequisites
 
 - Python 3.11
+- Node.js 20.19+ or 22.12+ (for the frontend)
 - Docker Desktop
 - Supabase CLI
 - Git
@@ -144,8 +183,8 @@ RagTrace/
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd RagTrace
+git clone https://github.com/emelysarcenobravo/rag-trace.git
+cd rag-trace
 ```
 
 ### 2. Start the local Supabase environment
@@ -413,7 +452,7 @@ GitHub Actions runs three CI jobs on every pull request to `main` (`.github/work
 
 ## Deployment
 
-RagTrace runs on free plans: the website on **Vercel**, the API as a Docker container on **Google Cloud Run** (`backend/Dockerfile`), and the database, sign-in, and PDF storage on **Supabase**, with **Cloudflare Turnstile** keeping bots out of sign-in. **[docs/deployment.md](docs/deployment.md)** walks through the setup step by step.
+RagTrace is live at **[rag-trace-eta.vercel.app](https://rag-trace-eta.vercel.app)**. It runs on free plans: the website on **Vercel**, the API as a Docker container on **Google Cloud Run** (`backend/Dockerfile`), and the database, sign-in, and PDF storage on **Supabase**. **Cloudflare Turnstile** bot protection is built in and can be turned on at any time. **[docs/deployment.md](docs/deployment.md)** walks through the setup step by step.
 
 After the one-time setup:
 
@@ -423,59 +462,3 @@ After the one-time setup:
 - Cloud Run stops the server when nobody uses it (so it stays within the free allowance) and starts it on the next request; the app shows "Waking up the RagTrace server…" meanwhile and continues on its own.
 
 To try the container locally (from `backend/`): `docker build -t ragtrace-api .` then `docker run --rm -p 8080:8080 --env-file .env ragtrace-api`. On start it loads any missing sample documents, then serves the API on port 8080.
-
-## Development Workflow
-
-RagTrace follows a feature-branch Git workflow:
-
-1. Create a feature branch from `main`.
-2. Implement and test the feature.
-3. Run Ruff and pytest.
-4. Commit and push changes.
-5. Open a pull request targeting `main`.
-6. Allow GitHub Actions to run CI checks.
-7. Merge the pull request after successful checks.
-
-## Roadmap
-
-### Completed
-
-- [x] FastAPI backend setup
-- [x] PDF upload endpoint
-- [x] PDF text extraction
-- [x] Text chunking
-- [x] Embedding generation
-- [x] PostgreSQL and pgvector integration
-- [x] Semantic document retrieval
-- [x] Automated document ingestion pipeline
-- [x] Claude-powered question answering
-- [x] Context-grounded answer generation
-- [x] Source citations and page metadata
-- [x] Retrieval evaluation
-- [x] Unit and integration testing
-- [x] GitHub Actions CI
-- [x] Local Supabase development environment and database migrations
-- [x] React frontend
-- [x] Document upload and management interface
-- [x] Interactive question-and-answer interface
-- [x] Accounts, guests, and a read-only demo workspace
-- [x] End-to-end application testing
-- [x] Production configuration and security (usage limits, private PDF storage, bot protection)
-- [x] Deployment setup (Vercel, Google Cloud Run, Supabase)
-
-### Planned
-
-- [ ] Email confirmation for new accounts
-- [ ] Keep a guest's work when they create an account
-
-## Project Goals
-
-RagTrace is a hands-on project focused on building practical experience with:
-
-- Retrieval-Augmented Generation (RAG)
-- Large Language Model (LLM) integration
-- Semantic search and vector databases
-- Backend API development
-- Database design and migrations
-- Automated testing and CI/CD
-- Cloud deployment and application architecture
