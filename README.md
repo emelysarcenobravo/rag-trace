@@ -6,9 +6,7 @@ The backend combines document processing, vector-based retrieval, and Claude-pow
 
 ## Project Status
 
-**Backend MVP implemented.** The core document ingestion and RAG pipeline is functional, including PDF processing, embedding generation, semantic retrieval, Claude answer generation, and source attribution.
-
-The project is currently focused on backend reliability, retrieval evaluation, and preparing for frontend development and deployment.
+**Full application implemented and ready to deploy.** The React frontend and FastAPI backend support accounts, guests, and a read-only demo workspace with public-domain samples; PDF upload with private storage; semantic search; Claude answers with page-level citations; usage limits; and bot protection. See [Deployment](#deployment).
 
 ## Features
 
@@ -413,6 +411,19 @@ GitHub Actions runs three CI jobs on every pull request to `main` (`.github/work
 - **Frontend Checks:** oxlint, the Vitest unit and integration tests, and the production build.
 - **End-to-End Tests:** the Playwright workflow tests (runs after Frontend Checks pass). No API keys or secrets are needed.
 
+## Deployment
+
+RagTrace runs on free plans: the website on **Vercel**, the API as a Docker container on **Hugging Face Spaces** (`backend/Dockerfile`), and the database, sign-in, and PDF storage on **Supabase**, with **Cloudflare Turnstile** keeping bots out of sign-in. **[docs/deployment.md](docs/deployment.md)** walks through the setup step by step.
+
+After the one-time setup:
+
+- **Deploy backend** (`.github/workflows/deploy-backend.yml`) copies `backend/` to the Space whenever CI passes on `main`; the Space rebuilds and restarts. Only files committed to git are uploaded.
+- Vercel rebuilds the website on every merge to `main`.
+- **Keep active** (`.github/workflows/keep-active.yml`) calls the API's `/health/db` every 3 days, so the free Supabase project doesn't pause and the Space wakes up.
+- A sleeping Space takes a minute or two to start; the app shows "Waking up the RagTrace server…" meanwhile and continues on its own.
+
+To try the container locally (from `backend/`): `docker build -t ragtrace-api .` then `docker run --rm -p 7860:7860 --env-file .env ragtrace-api`. On start it loads any missing sample documents, then serves the API on port 7860.
+
 ## Development Workflow
 
 RagTrace follows a feature-branch Git workflow:
@@ -444,15 +455,18 @@ RagTrace follows a feature-branch Git workflow:
 - [x] Unit and integration testing
 - [x] GitHub Actions CI
 - [x] Local Supabase development environment and database migrations
+- [x] React frontend
+- [x] Document upload and management interface
+- [x] Interactive question-and-answer interface
+- [x] Accounts, guests, and a read-only demo workspace
+- [x] End-to-end application testing
+- [x] Production configuration and security (usage limits, private PDF storage, bot protection)
+- [x] Deployment setup (Vercel, Hugging Face Spaces, Supabase)
 
-### In Progress / Planned
+### Planned
 
-- [ ] React frontend
-- [ ] Document upload and management interface
-- [ ] Interactive question-and-answer interface
-- [ ] Cloud database and backend deployment
-- [ ] Production configuration and security
-- [ ] End-to-end application testing
+- [ ] Email confirmation for new accounts
+- [ ] Keep a guest's work when they create an account
 
 ## Project Goals
 

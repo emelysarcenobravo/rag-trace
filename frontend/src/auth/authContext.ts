@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { AnonymousWorkspace, AuthMode, AuthSession, SignUpResult } from './authService'
+import type { AnonymousWorkspace, AuthMode, AuthSession, CaptchaToken, SignUpResult } from './authService'
 
 export type AuthState =
   | { status: 'loading' }
@@ -8,10 +8,10 @@ export type AuthState =
 
 export interface AuthContextValue {
   state: AuthState
-  startAnonymous: (workspace: AnonymousWorkspace) => Promise<void>
+  startAnonymous: (workspace: AnonymousWorkspace, captchaToken?: CaptchaToken) => Promise<void>
   setWorkspace: (workspace: AnonymousWorkspace) => Promise<void>
-  signUp: (email: string, password: string) => Promise<SignUpResult>
-  signIn: (email: string, password: string) => Promise<void>
+  signUp: (email: string, password: string, captchaToken?: CaptchaToken) => Promise<SignUpResult>
+  signIn: (email: string, password: string, captchaToken?: CaptchaToken) => Promise<void>
   signOut: () => Promise<void>
 }
 

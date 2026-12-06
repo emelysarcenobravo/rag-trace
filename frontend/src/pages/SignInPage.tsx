@@ -4,6 +4,7 @@ import { Link, Navigate } from 'react-router'
 import { AuthLayout } from '../auth/AuthLayout'
 import { useAuth } from '../auth/authContext'
 import { INVALID_CREDENTIALS_MESSAGE } from '../auth/supabaseAuthService'
+import { useCaptcha } from '../auth/useCaptcha'
 import { ROUTES } from '../components/layout/navigation'
 import { Button, Card, Heading, Input, Text } from '../components/ui'
 
@@ -38,6 +39,7 @@ export function SignInPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmEmailSentTo, setConfirmEmailSentTo] = useState<string | null>(null)
+  const captcha = useCaptcha()
 
   // Signed-in accounts don't need this page. Guests and demo visitors may sign
   // in here, which replaces their anonymous session.
@@ -50,15 +52,15 @@ export function SignInPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (passwordTooShort) return
+    if (passwordTooShort || (captcha.required && !captcha.token)) return
 
     setIsSubmitting(true)
     setError(null)
     try {
       if (mode === 'signIn') {
-        await signIn(email.trim(), password)
+        await signIn(email.trim(), password, captcha.token)
       } else {
-        const { needsEmailConfirmation } = await signUp(email.trim(), password)
+        const { needsEmailConfirmation } = await signUp(email.trim(), password, captcha.token)
         if (needsEmailConfirmation) setConfirmEmailSentTo(email.trim())
       }
       // On success the session changes and the redirect above takes over.
@@ -66,6 +68,8 @@ export function SignInPage() {
       setError(caught instanceof Error ? caught.message : 'Something went wrong. Please try again.')
     } finally {
       setIsSubmitting(false)
+      // Each security-check token works once.
+      captcha.reset()
     }
   }
 
@@ -149,7 +153,15 @@ export function SignInPage() {
             </div>
           )}
 
-          <Button type="submit" disabled={isSubmitting}>
+          {captcha.widget}
+          {captcha.error && !error && (
+            <p role="alert" className="flex items-start gap-2 text-sm text-danger-700">
+              <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              {captcha.error}
+            </p>
+          )}
+
+          <Button type="submit" disabled={isSubmitting || (captcha.required && !captcha.token)}>
             {isSubmitting ? copy.pending : copy.submit}
           </Button>
         </form>

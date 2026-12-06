@@ -1,0 +1,47 @@
+name: Keep active
+
+# Free Supabase projects pause after about a week without activity, and free
+# Hugging Face Spaces sleep when idle. Every 3 days this makes a real request
+# through the deployed API to the database, so the project stays active and the
+# Space wakes up.
+#
+# If it fails (e.g. the project already paused), GitHub emails you: restore the
+# project in the Supabase dashboard. Note that GitHub turns scheduled workflows
+# off after 60 days without commits to a public repository; it emails you first
+# and you can turn it back on under Actions.
+#
+# Setup (once, see docs/deployment.md): repository variable RAGTRACE_API_URL,
+# the Space's address, e.g. "https://your-name-ragtrace-api.hf.space".
+# Until it's set, this workflow does nothing.
+
+on:
+  schedule:
+    - cron: "17 14 */3 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Reach the database through the API
+    runs-on: ubuntu-latest
+    if: vars.RAGTRACE_API_URL != ''
+    timeout-minutes: 15
+
+    steps:
+      - name: Call /health/db until it answers
+        env:
+          API_URL: ${{ vars.RAGTRACE_API_URL }}
+        # A sleeping Space takes a few minutes to start, so keep trying for ~10 minutes.
+        run: |
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent --show-error --max-time 30 "${API_URL%/}/health/db"; then
+              echo
+              echo "The API reached the database (attempt $attempt)."
+              exit 0
+            fi
+            echo "Not ready yet (attempt $attempt); trying again in 30 seconds."
+            sleep 30
+          done
+          echo "::error::The API didn't reach the database. Check the Space and whether the Supabase project is paused."
+          exit 1

@@ -1,5 +1,5 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
-import type { AnonymousWorkspace, AuthService, AuthSession } from './authService'
+import type { AnonymousWorkspace, AuthService, AuthSession, CaptchaToken } from './authService'
 
 /**
  * Supabase gives the same error for a wrong password and for an email with no
@@ -20,6 +20,7 @@ const FRIENDLY_MESSAGES: Array<[RegExp, string]> = [
   [/email not confirmed/i, 'Confirm your email first: check your inbox for the link.'],
   [/password should be at least/i, 'Use a password with at least 8 characters.'],
   [/anonymous sign-ins are disabled/i, 'Guest and demo access are turned off on the server.'],
+  [/captcha/i, 'The security check failed or expired. Please try again.'],
   [/fetch|network/i, AUTH_NETWORK_ERROR_MESSAGE],
 ]
 
@@ -54,6 +55,11 @@ export function toAuthSession(session: Session | null): AuthSession | null {
   }
 }
 
+/** Supabase's captchaToken option, only when there is a token. */
+function captchaOption(captchaToken: CaptchaToken | undefined): { captchaToken?: string } {
+  return captchaToken ? { captchaToken } : {}
+}
+
 /** The real AuthService, backed by Supabase Auth. */
 export function supabaseAuthService(client: SupabaseClient): AuthService {
   const { auth } = client
@@ -70,8 +76,10 @@ export function supabaseAuthService(client: SupabaseClient): AuthService {
       return () => data.subscription.unsubscribe()
     },
 
-    async startAnonymous(workspace) {
-      const { error } = await auth.signInAnonymously({ options: { data: { workspace } } })
+    async startAnonymous(workspace, captchaToken) {
+      const { error } = await auth.signInAnonymously({
+        options: { data: { workspace }, ...captchaOption(captchaToken) },
+      })
       fail(error)
     },
 
@@ -80,15 +88,19 @@ export function supabaseAuthService(client: SupabaseClient): AuthService {
       fail(error)
     },
 
-    async signUp(email, password) {
-      const { data, error } = await auth.signUp({ email, password })
+    async signUp(email, password, captchaToken) {
+      const { data, error } = await auth.signUp({ email, password, options: captchaOption(captchaToken) })
       fail(error)
       // With email confirmation on, Supabase returns a user but no session yet.
       return { needsEmailConfirmation: data.session === null }
     },
 
-    async signIn(email, password) {
-      const { error } = await auth.signInWithPassword({ email, password })
+    async signIn(email, password, captchaToken) {
+      const { error } = await auth.signInWithPassword({
+        email,
+        password,
+        options: captchaOption(captchaToken),
+      })
       fail(error)
     },
 

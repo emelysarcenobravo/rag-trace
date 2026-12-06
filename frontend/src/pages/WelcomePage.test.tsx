@@ -42,7 +42,7 @@ describe('WelcomePage', () => {
 
     await user.click(await screen.findByRole('button', { name: button }))
 
-    expect(auth.startAnonymous).toHaveBeenCalledWith(workspace)
+    expect(auth.startAnonymous).toHaveBeenCalledWith(workspace, null)
     expect(await screen.findByText('Ask page')).toBeInTheDocument()
   })
 

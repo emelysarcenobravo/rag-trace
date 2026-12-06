@@ -48,10 +48,10 @@ export function AuthProvider({ service, children }: AuthProviderProps) {
   const value = useMemo<AuthContextValue>(
     () => ({
       state,
-      startAnonymous: (workspace) => service.startAnonymous(workspace),
+      startAnonymous: (workspace, captchaToken) => service.startAnonymous(workspace, captchaToken),
       setWorkspace: (workspace) => service.setWorkspace(workspace),
-      signUp: (email, password) => service.signUp(email, password),
-      signIn: (email, password) => service.signIn(email, password),
+      signUp: (email, password, captchaToken) => service.signUp(email, password, captchaToken),
+      signIn: (email, password, captchaToken) => service.signIn(email, password, captchaToken),
       signOut: () => service.signOut(),
     }),
     [service, state],

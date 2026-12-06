@@ -29,17 +29,23 @@ export interface SignUpResult {
   needsEmailConfirmation: boolean
 }
 
+/**
+ * A one-time Cloudflare Turnstile token (see captcha.ts), or null when bot
+ * protection is off. Supabase checks it before signing anyone in.
+ */
+export type CaptchaToken = string | null
+
 export interface AuthService {
   /** The current session, refreshed if needed, or null when signed out. */
   getSession(): Promise<AuthSession | null>
   /** Calls `listener` whenever the session changes. Returns an unsubscribe function. */
   onSessionChange(listener: (session: AuthSession | null) => void): () => void
   /** Starts a demo or guest session without any sign-up. */
-  startAnonymous(workspace: AnonymousWorkspace): Promise<void>
+  startAnonymous(workspace: AnonymousWorkspace, captchaToken?: CaptchaToken): Promise<void>
   /** Switches an anonymous session between demo and guest (same user). */
   setWorkspace(workspace: AnonymousWorkspace): Promise<void>
-  signUp(email: string, password: string): Promise<SignUpResult>
-  signIn(email: string, password: string): Promise<void>
+  signUp(email: string, password: string, captchaToken?: CaptchaToken): Promise<SignUpResult>
+  signIn(email: string, password: string, captchaToken?: CaptchaToken): Promise<void>
   signOut(): Promise<void>
 }
 

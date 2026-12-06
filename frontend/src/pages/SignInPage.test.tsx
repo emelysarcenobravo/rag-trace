@@ -36,7 +36,7 @@ describe('SignInPage', () => {
     const user = await fillIn('reader@example.com', 'correct horse')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
-    expect(auth.signIn).toHaveBeenCalledWith('reader@example.com', 'correct horse')
+    expect(auth.signIn).toHaveBeenCalledWith('reader@example.com', 'correct horse', null)
     expect(await screen.findByText('Ask page')).toBeInTheDocument()
   })
 
@@ -62,7 +62,7 @@ describe('SignInPage', () => {
     await fillIn('new@example.com', 'long enough')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
-    expect(auth.signUp).toHaveBeenCalledWith('new@example.com', 'long enough')
+    expect(auth.signUp).toHaveBeenCalledWith('new@example.com', 'long enough', null)
     expect(await screen.findByText('Ask page')).toBeInTheDocument()
   })
 
