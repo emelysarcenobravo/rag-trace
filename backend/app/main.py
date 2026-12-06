@@ -14,7 +14,7 @@ from app.db.database import test_connection
 from app.services.cleanup import run_cleanup
 
 # Show the app's own log messages (e.g. "Cleanup finished: ...") in the
-# server output, which is where Hugging Face Spaces shows logs. The HTTP
+# server output, which is where Cloud Run collects logs. The HTTP
 # client's per-request lines are left out: they'd log every Storage URL.
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)

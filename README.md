@@ -328,7 +328,7 @@ All public tables have row-level security enabled with no policies, so Supabase'
 | Guest | Not kept | Deleted after `GUEST_DOCUMENT_HOURS` |
 | Sample (demo) | `backend/demo_documents/` | Kept |
 
-The server's own disk isn't used, because Hugging Face Spaces wipes it on every restart. The backend saves and reads files **as the signed-in user** (with their own access token), so the bucket's policies (`supabase/migrations/20261206000000_account_pdf_storage.sql`) decide what it may do: an account can only add, read, or delete files in its own folder; guests can't store files; the bucket is never public. No secret key is needed.
+The server's own disk isn't used, because Cloud Run wipes it whenever the server stops. The backend saves and reads files **as the signed-in user** (with their own access token), so the bucket's policies (`supabase/migrations/20261206000000_account_pdf_storage.sql`) decide what it may do: an account can only add, read, or delete files in its own folder; guests can't store files; the bucket is never public. No secret key is needed.
 
 `GET /documents/{id}/file` downloads a PDF (the user's own uploads and the samples; someone else's document is a `404`), and the Documents page has a **Download PDF** button for each one. Documents uploaded by earlier versions, which kept PDFs in `backend/uploads/`, can still be downloaded while those files exist.
 
@@ -413,16 +413,16 @@ GitHub Actions runs three CI jobs on every pull request to `main` (`.github/work
 
 ## Deployment
 
-RagTrace runs on free plans: the website on **Vercel**, the API as a Docker container on **Hugging Face Spaces** (`backend/Dockerfile`), and the database, sign-in, and PDF storage on **Supabase**, with **Cloudflare Turnstile** keeping bots out of sign-in. **[docs/deployment.md](docs/deployment.md)** walks through the setup step by step.
+RagTrace runs on free plans: the website on **Vercel**, the API as a Docker container on **Google Cloud Run** (`backend/Dockerfile`), and the database, sign-in, and PDF storage on **Supabase**, with **Cloudflare Turnstile** keeping bots out of sign-in. **[docs/deployment.md](docs/deployment.md)** walks through the setup step by step.
 
 After the one-time setup:
 
-- **Deploy backend** (`.github/workflows/deploy-backend.yml`) copies `backend/` to the Space whenever CI passes on `main`; the Space rebuilds and restarts. Only files committed to git are uploaded.
+- **Deploy backend** (`.github/workflows/deploy-backend.yml`) builds the image and deploys it to Cloud Run whenever CI passes on `main`. GitHub signs in to Google Cloud with a short-lived token (Workload Identity Federation), so no Google key is stored in GitHub; the Anthropic API key and database URL live only in Google Secret Manager.
 - Vercel rebuilds the website on every merge to `main`.
-- **Keep active** (`.github/workflows/keep-active.yml`) calls the API's `/health/db` every 3 days, so the free Supabase project doesn't pause and the Space wakes up.
-- A sleeping Space takes a minute or two to start; the app shows "Waking up the RagTrace server…" meanwhile and continues on its own.
+- **Keep active** (`.github/workflows/keep-active.yml`) calls the API's `/health/db` every 3 days, so the free Supabase project doesn't pause.
+- Cloud Run stops the server when nobody uses it (so it stays within the free allowance) and starts it on the next request; the app shows "Waking up the RagTrace server…" meanwhile and continues on its own.
 
-To try the container locally (from `backend/`): `docker build -t ragtrace-api .` then `docker run --rm -p 7860:7860 --env-file .env ragtrace-api`. On start it loads any missing sample documents, then serves the API on port 7860.
+To try the container locally (from `backend/`): `docker build -t ragtrace-api .` then `docker run --rm -p 8080:8080 --env-file .env ragtrace-api`. On start it loads any missing sample documents, then serves the API on port 8080.
 
 ## Development Workflow
 
@@ -461,7 +461,7 @@ RagTrace follows a feature-branch Git workflow:
 - [x] Accounts, guests, and a read-only demo workspace
 - [x] End-to-end application testing
 - [x] Production configuration and security (usage limits, private PDF storage, bot protection)
-- [x] Deployment setup (Vercel, Hugging Face Spaces, Supabase)
+- [x] Deployment setup (Vercel, Google Cloud Run, Supabase)
 
 ### Planned
 

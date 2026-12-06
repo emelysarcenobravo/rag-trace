@@ -1,14 +1,21 @@
 name: Deploy backend
 
-# Copies backend/ to the Hugging Face Space after CI passes on main, so the
-# deployed API always matches tested code. The Space then rebuilds its Docker
-# image (backend/Dockerfile) and restarts.
+# Builds backend/ into a Docker image and deploys it to Google Cloud Run after
+# CI passes on main, so the deployed API always matches tested code.
 #
-# Setup (once, see docs/deployment.md):
-#   - Repository variable HF_SPACE: the Space's id, e.g. "your-name/ragtrace-api".
-#   - Repository secret HF_TOKEN: a Hugging Face access token that can write
-#     to that Space (fine-grained, limited to the one Space).
-# Until HF_SPACE is set, this workflow does nothing.
+# No Google password or key is stored in GitHub. GitHub gives this job a
+# short-lived identity token that says "main branch of emelysarcenobravo/rag-trace",
+# and Google Cloud (Workload Identity Federation) accepts only that.
+#
+# Setup (once, see docs/deployment.md, step 2). Repository variables:
+#   - GCP_PROJECT_ID: the Google Cloud project id.
+#   - GCP_WORKLOAD_IDENTITY_PROVIDER: projects/<number>/locations/global/
+#     workloadIdentityPools/github/providers/rag-trace
+#   - ANTHROPIC_MODEL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
+#     CORS_ALLOWED_ORIGINS: the API's settings (all public values).
+# The two secrets (Anthropic API key, database URL) live only in Google Secret
+# Manager; Cloud Run reads them when the server starts.
+# Until GCP_PROJECT_ID is set, this workflow does nothing.
 
 on:
   workflow_run:
@@ -19,18 +26,25 @@ on:
 
 permissions:
   contents: read
+  id-token: write # the short-lived identity token for Google Cloud
 
-# One deploy at a time; a newer one waits instead of interrupting an upload.
+# One deploy at a time; a newer one waits instead of interrupting.
 concurrency:
   group: deploy-backend
   cancel-in-progress: false
 
+env:
+  REGION: us-east4 # Northern Virginia, near the Supabase database
+  SERVICE: ragtrace-api
+  REPOSITORY: ragtrace # Artifact Registry repository for the images
+
 jobs:
   deploy:
-    name: Upload backend to Hugging Face
+    name: Build and deploy to Cloud Run
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: >-
-      vars.HF_SPACE != '' && (
+      vars.GCP_PROJECT_ID != '' && (
         (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
         (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
       )
@@ -42,32 +56,65 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v3
         with:
-          python-version: "3.11"
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: github-deploy@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
 
-      - name: Install the Hugging Face CLI
-        run: pip install "huggingface_hub==2.6.0"
+      - name: Set up the gcloud CLI
+        uses: google-github-actions/setup-gcloud@v3
 
-      - name: Prepare the Space's files
-        # Only files committed to git (git archive), so local data or secrets
-        # can never be uploaded. Tests aren't needed to run the API.
-        run: |
-          mkdir space
-          git archive HEAD backend | tar -x --strip-components=1 -C space
-          rm -rf space/tests
-          cp deploy/huggingface/README.md space/README.md
-          ls -la space
-
-      - name: Upload to the Space
+      - name: Build and upload the image
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE: ${{ vars.HF_SPACE }}
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
-        # --delete="*" removes files from the Space that are no longer in backend/.
+        # Built from the checked-out commit only; backend/.dockerignore keeps
+        # .env files, local uploads, and tests out of the image.
         run: |
-          hf upload "$HF_SPACE" space . \
-            --repo-type=space \
-            --delete="*" \
-            --commit-message="Deploy ${COMMIT:0:7} from GitHub"
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/api:$COMMIT"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build --tag "$IMAGE" backend
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Write the API's settings
+        env:
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS }}
+        # JSON is valid YAML, and json.dump quotes every value safely (commas
+        # in CORS_ALLOWED_ORIGINS included).
+        run: |
+          python3 - <<'PY' > "$RUNNER_TEMP/env.yaml"
+          import json, os, sys
+          names = ["ANTHROPIC_MODEL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "CORS_ALLOWED_ORIGINS"]
+          missing = [name for name in names if not os.environ.get(name, "").strip()]
+          if missing:
+              sys.exit(f"Set these repository variables first: {', '.join(missing)}")
+          json.dump({name: os.environ[name].strip() for name in names}, sys.stdout)
+          PY
+
+      - name: Deploy to Cloud Run
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        # --max-instances=1 caps the cost; --min-instances=0 lets it sleep
+        # (free) when nobody uses it. Public access is granted once by hand
+        # (docs/deployment.md), so this job doesn't need permission to change it.
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --image="$IMAGE" \
+            --region="$REGION" \
+            --service-account="ragtrace-api@$PROJECT_ID.iam.gserviceaccount.com" \
+            --env-vars-file="$RUNNER_TEMP/env.yaml" \
+            --set-secrets="ANTHROPIC_API_KEY=ragtrace-anthropic-api-key:latest,DATABASE_URL=ragtrace-database-url:latest" \
+            --cpu=1 \
+            --memory=2Gi \
+            --cpu-boost \
+            --min-instances=0 \
+            --max-instances=1 \
+            --timeout=300 \
+            --quiet
+          gcloud run services describe "$SERVICE" --region="$REGION" --format='value(status.url)'

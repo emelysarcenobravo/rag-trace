@@ -31,7 +31,7 @@ describe('waitForBackend', () => {
   it('keeps trying while the server is starting', async () => {
     mockedFetch()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      // A starting Space answers with its own page, not our API.
+      // A proxy or error page answers instead of our API.
       .mockResolvedValueOnce(new Response('<html>Starting…</html>', { status: 503 }))
       .mockResolvedValueOnce(jsonResponse({ status: 'something else' }))
       .mockResolvedValueOnce(jsonResponse({ status: 'healthy' }))

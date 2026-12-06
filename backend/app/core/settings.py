@@ -2,7 +2,7 @@
 Deployment settings, read from environment variables (or backend/.env).
 
 Every value has a safe default for local development. Set them on the host
-(e.g. Hugging Face Space secrets/variables) for production.
+(Cloud Run settings and Secret Manager) for production.
 """
 
 import os
