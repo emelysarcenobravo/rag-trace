@@ -1,0 +1,73 @@
+name: Deploy backend
+
+# Copies backend/ to the Hugging Face Space after CI passes on main, so the
+# deployed API always matches tested code. The Space then rebuilds its Docker
+# image (backend/Dockerfile) and restarts.
+#
+# Setup (once, see docs/deployment.md):
+#   - Repository variable HF_SPACE: the Space's id, e.g. "your-name/ragtrace-api".
+#   - Repository secret HF_TOKEN: a Hugging Face access token that can write
+#     to that Space (fine-grained, limited to the one Space).
+# Until HF_SPACE is set, this workflow does nothing.
+
+on:
+  workflow_run:
+    workflows: [RagTrace CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer one waits instead of interrupting an upload.
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Upload backend to Hugging Face
+    runs-on: ubuntu-latest
+    if: >-
+      vars.HF_SPACE != '' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      )
+
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the Hugging Face CLI
+        run: pip install "huggingface_hub==2.6.0"
+
+      - name: Prepare the Space's files
+        # Only files committed to git (git archive), so local data or secrets
+        # can never be uploaded. Tests aren't needed to run the API.
+        run: |
+          mkdir space
+          git archive HEAD backend | tar -x --strip-components=1 -C space
+          rm -rf space/tests
+          cp deploy/huggingface/README.md space/README.md
+          ls -la space
+
+      - name: Upload to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        # --delete="*" removes files from the Space that are no longer in backend/.
+        run: |
+          hf upload "$HF_SPACE" space . \
+            --repo-type=space \
+            --delete="*" \
+            --commit-message="Deploy ${COMMIT:0:7} from GitHub"

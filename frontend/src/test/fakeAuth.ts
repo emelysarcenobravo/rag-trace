@@ -35,16 +35,18 @@ export function createFakeAuth(initial: AuthMode | 'signedOut' = 'guest') {
         listeners.delete(listener)
       }
     }),
-    startAnonymous: vi.fn(async (workspace: 'demo' | 'guest') => setSession(makeSession(workspace))),
+    startAnonymous: vi.fn(async (workspace: 'demo' | 'guest', _captchaToken?: string | null) =>
+      setSession(makeSession(workspace)),
+    ),
     setWorkspace: vi.fn(async (workspace: 'demo' | 'guest') => {
       if (!session) throw new Error('Not signed in.')
       setSession({ ...session, user: { ...session.user, workspace } })
     }),
-    signUp: vi.fn(async (email: string, _password: string) => {
+    signUp: vi.fn(async (email: string, _password: string, _captchaToken?: string | null) => {
       setSession(makeSession('account', email))
       return { needsEmailConfirmation: false }
     }),
-    signIn: vi.fn(async (email: string, _password: string) =>
+    signIn: vi.fn(async (email: string, _password: string, _captchaToken?: string | null) =>
       setSession(makeSession('account', email)),
     ),
     signOut: vi.fn(async () => setSession(null)),

@@ -4,6 +4,7 @@ import { Link, Navigate } from 'react-router'
 import { AuthLayout } from '../auth/AuthLayout'
 import { useAuth } from '../auth/authContext'
 import type { AnonymousWorkspace } from '../auth/authService'
+import { useCaptcha } from '../auth/useCaptcha'
 import { ROUTES } from '../components/layout/navigation'
 import { Button, Card, Heading, Text } from '../components/ui'
 
@@ -43,19 +44,25 @@ export function WelcomePage() {
   const { state, startAnonymous } = useAuth()
   const [pending, setPending] = useState<AnonymousWorkspace | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const captcha = useCaptcha()
 
   if (state.status === 'signedIn') return <Navigate to={ROUTES.ask} replace />
+
+  // With bot protection on, the demo and guest buttons wait for the check to pass.
+  const startDisabled = pending !== null || (captcha.required && !captcha.token)
 
   async function start(workspace: AnonymousWorkspace) {
     setPending(workspace)
     setError(null)
     try {
       // On success the session changes and the redirect above takes over.
-      await startAnonymous(workspace)
+      await startAnonymous(workspace, captcha.token)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Something went wrong. Please try again.')
     } finally {
       setPending(null)
+      // Each security-check token works once.
+      captcha.reset()
     }
   }
 
@@ -69,13 +76,13 @@ export function WelcomePage() {
         </Text>
       </div>
 
-      {error && (
+      {(error ?? captcha.error) && (
         <p
           role="alert"
           className="mb-4 flex items-start gap-2 rounded-lg border border-danger-700/20 bg-danger-50 p-3 text-sm text-danger-700"
         >
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {error}
+          {error ?? captcha.error}
         </p>
       )}
 
@@ -85,7 +92,7 @@ export function WelcomePage() {
           title="Try the demo"
           description="Ask questions about sample documents. Nothing to set up."
           action={
-            <Button onClick={() => start('demo')} disabled={pending !== null}>
+            <Button onClick={() => start('demo')} disabled={startDisabled}>
               {pending === 'demo' ? 'Starting…' : 'Try the demo'}
             </Button>
           }
@@ -95,7 +102,7 @@ export function WelcomePage() {
           title="Continue as a guest"
           description="Upload your own PDFs without signing up. Your workspace stays in this browser."
           action={
-            <Button variant="secondary" onClick={() => start('guest')} disabled={pending !== null}>
+            <Button variant="secondary" onClick={() => start('guest')} disabled={startDisabled}>
               {pending === 'guest' ? 'Starting…' : 'Continue as guest'}
             </Button>
           }
@@ -114,6 +121,15 @@ export function WelcomePage() {
           }
         />
       </ul>
+
+      {captcha.widget && (
+        <div className="mt-4 flex flex-col items-center gap-1">
+          {captcha.widget}
+          <Text variant="muted" className="text-xs">
+            A quick security check keeps bots out of the demo and guest workspaces.
+          </Text>
+        </div>
+      )}
     </AuthLayout>
   )
 }

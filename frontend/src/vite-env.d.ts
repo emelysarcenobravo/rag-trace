@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL?: string
   /** Supabase publishable (anon) key. Public by design; never the secret key. */
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string
+  /** Cloudflare Turnstile site key (public). Unset turns bot protection off. */
+  readonly VITE_TURNSTILE_SITE_KEY?: string
 }
 
 interface ImportMeta {

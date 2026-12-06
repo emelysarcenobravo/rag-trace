@@ -72,6 +72,36 @@ describe('supabaseAuthService', () => {
     expect(auth.signInAnonymously).toHaveBeenCalledWith({ options: { data: { workspace: 'demo' } } })
   })
 
+  it('sends the bot-protection token to Supabase when there is one', async () => {
+    const { client, auth } = fakeClient()
+    const service = supabaseAuthService(client)
+
+    await service.startAnonymous('guest', 'token-1')
+    await service.signUp('a@b.com', 'password1', 'token-2')
+    await service.signIn('a@b.com', 'password1', 'token-3')
+    await service.signIn('a@b.com', 'password1', null)
+
+    expect(auth.signInAnonymously).toHaveBeenCalledWith({
+      options: { data: { workspace: 'guest' }, captchaToken: 'token-1' },
+    })
+    expect(auth.signUp).toHaveBeenCalledWith({
+      email: 'a@b.com',
+      password: 'password1',
+      options: { captchaToken: 'token-2' },
+    })
+    expect(auth.signInWithPassword).toHaveBeenNthCalledWith(1, {
+      email: 'a@b.com',
+      password: 'password1',
+      options: { captchaToken: 'token-3' },
+    })
+    // Without bot protection, no token is sent.
+    expect(auth.signInWithPassword).toHaveBeenNthCalledWith(2, {
+      email: 'a@b.com',
+      password: 'password1',
+      options: {},
+    })
+  })
+
   it('switches workspace by updating the same user', async () => {
     const { client, auth } = fakeClient()
 
