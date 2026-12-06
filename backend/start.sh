@@ -6,4 +6,4 @@
 # database can't be reached, the server still starts; samples load next time.
 python -m scripts.seed_demo || echo "Couldn't load the sample documents now; starting the server anyway."
 
-exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-7860}"
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8080}"

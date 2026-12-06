@@ -3,8 +3,8 @@ import { apiUrl } from './client'
 /**
  * Is the backend awake?
  *
- * The deployed backend (a free Hugging Face Space) sleeps when nobody uses
- * it, and the first request afterwards takes a minute or two while it starts.
+ * The deployed backend (on Google Cloud Run) sleeps when nobody uses it, and
+ * the first request afterwards waits while it starts (usually under a minute).
  * Instead of showing errors during that time, the app waits here: it calls
  * GET /health (public, no sign-in) until the backend answers.
  *
@@ -17,7 +17,7 @@ import { apiUrl } from './client'
 export const WAKE_UP_TIMEOUT_MS = 4 * 60_000
 /** Pause between attempts. */
 export const RETRY_DELAY_MS = 5_000
-/** Give up on a single attempt after this long (a starting Space may hang). */
+/** Give up on a single attempt after this long (a starting server may hang). */
 export const ATTEMPT_TIMEOUT_MS = 15_000
 
 let isAwake = false
@@ -42,7 +42,7 @@ async function healthCheckSucceeds(): Promise<boolean> {
     const response = await fetch(apiUrl('/health'), { signal: controller.signal })
     if (!response.ok) return false
     const body: unknown = await response.json()
-    // A sleeping Space answers with its own page; only our API says "healthy".
+    // A proxy or error page may answer instead; only our API says "healthy".
     return typeof body === 'object' && body !== null && 'status' in body && body.status === 'healthy'
   } catch {
     return false
