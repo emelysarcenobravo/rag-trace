@@ -36,6 +36,7 @@ def test_list_documents_returns_documents():
                 datetime(2026, 12, 3, 12, 0, tzinfo=UTC),
                 12,
                 False,
+                True,
             ),
             (
                 failed_id,
@@ -44,6 +45,7 @@ def test_list_documents_returns_documents():
                 datetime(2026, 12, 1, 9, 30, tzinfo=UTC),
                 0,
                 True,
+                False,
             ),
         ]
 
@@ -58,6 +60,7 @@ def test_list_documents_returns_documents():
             "created_at": "2026-12-03T12:00:00Z",
             "chunk_count": 12,
             "is_demo": False,
+            "has_pdf": True,
         },
         {
             "id": str(failed_id),
@@ -66,6 +69,7 @@ def test_list_documents_returns_documents():
             "created_at": "2026-12-01T09:30:00Z",
             "chunk_count": 0,
             "is_demo": True,
+            "has_pdf": False,
         },
     ]
 
@@ -85,7 +89,7 @@ def test_list_documents_allows_missing_created_at():
 
     with patch("app.api.routes.documents.get_connection") as mock_db:
         mock_cursor(mock_db).fetchall.return_value = [
-            (document_id, "old.pdf", "uploaded", None, 0, False),
+            (document_id, "old.pdf", "uploaded", None, 0, False, False),
         ]
 
         response = client.get("/documents")

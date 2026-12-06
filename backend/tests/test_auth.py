@@ -50,10 +50,14 @@ def supabase_public_key():
 
 
 def test_valid_token_returns_the_user():
-    user = verify_access_token(make_token())
+    token = make_token()
+    user = verify_access_token(token)
 
     assert user.id == USER_ID
     assert user.is_anonymous is False
+    # Kept so Supabase Storage can be called as this user, but never shown in logs.
+    assert user.access_token == token
+    assert token not in repr(user)
 
 
 def test_guest_and_demo_tokens_are_anonymous_users():

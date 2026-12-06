@@ -22,6 +22,11 @@ export interface DocumentSummary {
   chunk_count: number
   /** True for the shared, public-domain sample documents (read-only). */
   is_demo: boolean
+  /**
+   * True when the PDF itself was kept and can be downloaded: accounts' uploads
+   * and the samples. Guests' PDFs aren't kept.
+   */
+  has_pdf: boolean
 }
 
 /**

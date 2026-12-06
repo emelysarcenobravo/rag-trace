@@ -309,6 +309,8 @@ All optional; the defaults suit local development. Set them on the host for prod
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Frontend addresses allowed to call the API, comma-separated |
+| `SUPABASE_URL` | `http://127.0.0.1:54321` | Your Supabase project's API URL (sign-in checks and PDF storage) |
+| `SUPABASE_PUBLISHABLE_KEY` | *(none)* | The **publishable** key, the same public one the frontend uses. Required by hosted Supabase for PDF storage; the local stack doesn't need it. Never the secret key |
 | `QUESTIONS_PER_USER_PER_HOUR` | `20` | Questions per user per hour (`0` = no limit) |
 | `UPLOADS_PER_USER_PER_DAY` | `5` | Uploads per user per day (`0` = no limit) |
 | `QUESTIONS_PER_DAY_SITE_WIDE` | `300` | Questions per UTC day for all users together (`0` = no limit) |
@@ -319,6 +321,18 @@ All optional; the defaults suit local development. Set them on the host for prod
 Only questions that call Claude count toward the question limits; suggested demo questions with a saved answer don't. Limits are stored in the database (`usage_events`), so they survive restarts. Over a limit, the API responds `429` with a `Retry-After` header and a message the app shows as is.
 
 All public tables have row-level security enabled with no policies, so Supabase's public Data API (the publishable key used by the browser) can't read or change them; only the backend, which connects as the tables' owner, can.
+
+### Where PDFs are kept
+
+| Who uploaded it | The PDF | The extracted text |
+| --- | --- | --- |
+| Account | Private Supabase Storage bucket `documents`, in a folder named after the user | Kept |
+| Guest | Not kept | Deleted after `GUEST_DOCUMENT_HOURS` |
+| Sample (demo) | `backend/demo_documents/` | Kept |
+
+The server's own disk isn't used, because Hugging Face Spaces wipes it on every restart. The backend saves and reads files **as the signed-in user** (with their own access token), so the bucket's policies (`supabase/migrations/20261206000000_account_pdf_storage.sql`) decide what it may do: an account can only add, read, or delete files in its own folder; guests can't store files; the bucket is never public. No secret key is needed.
+
+`GET /documents/{id}/file` downloads a PDF (the user's own uploads and the samples; someone else's document is a `404`), and the Documents page has a **Download PDF** button for each one. Documents uploaded by earlier versions, which kept PDFs in `backend/uploads/`, can still be downloaded while those files exist.
 
 ### Saved answers for the demo's suggested questions
 
@@ -389,7 +403,7 @@ They need Docker running and port 5173 free (stop `npm run dev` first). The test
 - start a throwaway Postgres + pgvector container on `127.0.0.1:54330` and delete it afterwards, so your real database is never used;
 - run the real backend on port 8001 against a fake Anthropic API (`frontend/e2e/support/fake_anthropic.py`) with a dummy key, so no API key or credits are used;
 - sign in through a fake Supabase Auth server (`frontend/e2e/support/fake_supabase_auth.py`), so your Supabase project is never touched;
-- upload only the fictional PDFs in `frontend/e2e/fixtures/` and remove their files from `backend/uploads/` when done.
+- keep accounts' PDFs in that fake server's memory (it follows the real bucket's rules), and upload only the fictional PDFs in `frontend/e2e/fixtures/`.
 
 The first run downloads Playwright's Chromium (`npx playwright install chromium`) and the `pgvector/pgvector` Docker image.
 
