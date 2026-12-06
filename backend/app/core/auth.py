@@ -8,7 +8,7 @@ needs no secret and makes no network call per request once the keys are cached.
 """
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Annotated
 from uuid import UUID
@@ -38,6 +38,10 @@ class CurrentUser:
 
     id: UUID
     is_anonymous: bool
+    # The verified token itself, so the backend can call Supabase Storage *as
+    # this user* (Storage's own rules then limit them to their own files).
+    # Hidden from repr so it never ends up in logs or error messages.
+    access_token: str = field(default="", repr=False, compare=False)
 
 
 def supabase_url() -> str:
@@ -76,7 +80,11 @@ def verify_access_token(token: str) -> CurrentUser:
         )
         if claims.get("role") != "authenticated":
             raise jwt.InvalidTokenError("Token is not for a signed-in user.")
-        return CurrentUser(id=UUID(claims["sub"]), is_anonymous=claims.get("is_anonymous") is True)
+        return CurrentUser(
+            id=UUID(claims["sub"]),
+            is_anonymous=claims.get("is_anonymous") is True,
+            access_token=token,
+        )
 
     except jwt.PyJWKClientConnectionError:
         raise HTTPException(status_code=503, detail=AUTH_UNAVAILABLE_MESSAGE) from None

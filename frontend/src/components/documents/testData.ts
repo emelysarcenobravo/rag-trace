@@ -12,6 +12,7 @@ export function makeDocument(overrides: Partial<DocumentSummary> = {}): Document
     created_at: '2026-11-28T12:00:00.123456Z',
     chunk_count: 34,
     is_demo: false,
+    has_pdf: true,
     ...overrides,
   }
 }

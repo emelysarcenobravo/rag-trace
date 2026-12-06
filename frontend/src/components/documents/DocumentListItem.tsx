@@ -4,6 +4,7 @@ import { formatCount, formatDate } from '../../lib/format'
 import type { DocumentStatus, DocumentSummary, SampleDocument } from '../../types/document'
 import { Badge } from '../ui'
 import { DocumentStatusBadge } from './DocumentStatusBadge'
+import { DownloadPdfButton } from './DownloadPdfButton'
 
 export interface DocumentListItemProps {
   document: DocumentSummary
@@ -23,7 +24,7 @@ const STATUS_NOTES: Partial<Record<DocumentStatus, { text: string; isError: bool
 
 /** One document row: icon, filename, status, and metadata. */
 export function DocumentListItem({ document, sample }: DocumentListItemProps) {
-  const { filename, status, created_at, chunk_count, is_demo } = document
+  const { id, filename, status, created_at, chunk_count, is_demo, has_pdf } = document
   const note = STATUS_NOTES[status]
 
   return (
@@ -88,6 +89,9 @@ export function DocumentListItem({ document, sample }: DocumentListItemProps) {
             {note.text}
           </p>
         )}
+
+        {/* Guests' PDFs aren't kept, so only accounts' uploads and samples can be downloaded. */}
+        {has_pdf && <DownloadPdfButton documentId={id} filename={filename} />}
       </div>
     </article>
   )

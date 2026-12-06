@@ -61,3 +61,12 @@ def anonymous_user_days() -> int:
 def cleanup_interval_minutes() -> int:
     """How often the server runs cleanup. 0 turns the background job off."""
     return _int("CLEANUP_INTERVAL_MINUTES", 60)
+
+
+def supabase_publishable_key() -> str | None:
+    """
+    Supabase's *publishable* (anon) key: public by design, the same one the
+    frontend uses. Hosted Supabase wants it on every Storage request; the local
+    `supabase start` stack doesn't, so it's optional. Never the secret key.
+    """
+    return os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip() or None

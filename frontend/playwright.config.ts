@@ -80,8 +80,10 @@ export default defineConfig({
         ANTHROPIC_API_KEY: 'e2e-dummy-key',
         ANTHROPIC_MODEL: 'claude-e2e-fake',
         ANTHROPIC_BASE_URL: `http://127.0.0.1:${FAKE_ANTHROPIC_PORT}`,
-        // Verify sign-in tokens with the fake Supabase Auth's public key.
+        // Verify sign-in tokens with the fake Supabase Auth's public key, and
+        // keep accounts' PDFs in its in-memory Storage.
         SUPABASE_URL: `http://127.0.0.1:${FAKE_SUPABASE_AUTH_PORT}`,
+        SUPABASE_PUBLISHABLE_KEY: 'e2e-publishable-key',
         // Use the real Claude code path (against the fake API), not fake answers.
         RAGTRACE_FAKE_ANSWERS: 'false',
       }),

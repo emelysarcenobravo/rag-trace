@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { jsonResponse, mockedFetch } from '../../test/http'
 import type { DocumentStatus } from '../../types/document'
 import { DocumentListItem } from './DocumentListItem'
 import { makeDocument, makeSample } from './testData'
@@ -94,5 +96,58 @@ describe('DocumentListItem', () => {
     render(<DocumentListItem document={makeDocument()} />)
 
     expect(screen.queryByText('Sample')).not.toBeInTheDocument()
+  })
+
+  describe('Download PDF', () => {
+    function pdfResponse(): Response {
+      return new Response('%PDF-1.7', { headers: { 'Content-Type': 'application/pdf' } })
+    }
+
+    it('saves the PDF under its original filename', async () => {
+      const user = userEvent.setup()
+      const createObjectURL = vi.fn(() => 'blob:report')
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        expect(this.download).toBe('report.pdf')
+        expect(this.href).toBe('blob:report')
+      })
+      mockedFetch().mockResolvedValueOnce(pdfResponse())
+      render(<DocumentListItem document={makeDocument({ id: 'doc-7' })} />)
+
+      await user.click(screen.getByRole('button', { name: 'Download PDF of report.pdf' }))
+
+      expect(click).toHaveBeenCalledOnce()
+      expect(mockedFetch().mock.calls[0][0]).toBe('http://localhost:8000/documents/doc-7/file')
+      click.mockRestore()
+    })
+
+    it("shows the backend's reason when the download fails", async () => {
+      const user = userEvent.setup()
+      mockedFetch().mockResolvedValueOnce(
+        jsonResponse({ detail: 'Unable to download the PDF right now. Please try again.' }, 503),
+      )
+      render(<DocumentListItem document={makeDocument()} />)
+
+      await user.click(screen.getByRole('button', { name: /Download PDF/ }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Unable to download the PDF right now. Please try again.',
+      )
+      expect(screen.getByRole('button', { name: /Download PDF/ })).toBeEnabled()
+    })
+
+    it('is offered for samples too', () => {
+      render(<DocumentListItem document={makeDocument({ is_demo: true, filename: 'the-way-to-wealth.pdf' })} />)
+
+      expect(screen.getByRole('button', { name: 'Download PDF of the-way-to-wealth.pdf' })).toBeInTheDocument()
+    })
+
+    it("isn't offered when the PDF wasn't kept (guest uploads)", () => {
+      render(<DocumentListItem document={makeDocument({ has_pdf: false })} />)
+
+      expect(screen.queryByRole('button', { name: /Download PDF/ })).not.toBeInTheDocument()
+    })
   })
 })

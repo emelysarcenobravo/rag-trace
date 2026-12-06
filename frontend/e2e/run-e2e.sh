@@ -9,9 +9,9 @@
 # 2. Runs Playwright (playwright.config.ts), which starts a fake Claude API,
 #    the backend on port 8001 (pointed at the container and the fake API, with
 #    a dummy key), and the frontend on port 5173.
-# 3. Always cleans up, even if tests fail: deletes the PDF files the tests
-#    uploaded (only IDs found in the test database; the sample documents are
-#    stored in backend/demo_documents, not uploads/) and removes the container.
+# 3. Always removes the container, even if tests fail. Nothing else needs
+#    cleaning up: guests' PDFs aren't kept, and accounts' PDFs go to the fake
+#    Supabase Storage, which keeps them in memory only.
 set -euo pipefail
 
 CONTAINER="ragtrace-e2e-db"
@@ -24,17 +24,9 @@ BACKEND_DIR="$(cd "$FRONTEND_DIR/../backend" && pwd)"
 SCHEMA="$BACKEND_DIR/app/db/schema.sql"
 
 cleanup() {
-  if docker ps -q --filter "name=^${CONTAINER}$" | grep -q .; then
-    # The backend saves uploads to backend/uploads/<document id>.pdf. Remove
-    # only the files for documents in the test database.
-    for id in $(docker exec "$CONTAINER" psql -U postgres -tAc "SELECT id FROM documents" 2>/dev/null || true); do
-      if [[ "$id" =~ ^[0-9a-f-]{36}$ ]]; then
-        rm -f "$BACKEND_DIR/uploads/$id.pdf"
-      fi
-    done
-  fi
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 }
+
 trap cleanup EXIT
 
 # Remove a container left over from an interrupted run.
