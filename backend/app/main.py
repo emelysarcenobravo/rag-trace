@@ -1,3 +1,7 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
 import psycopg
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -5,9 +9,34 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.demo import router as demo_router
 from app.api.routes.documents import router as documents_router
 from app.api.routes.questions import router as questions_router
+from app.core.settings import allowed_origins, cleanup_interval_minutes
 from app.db.database import test_connection
+from app.services.cleanup import run_cleanup
+
+logger = logging.getLogger(__name__)
+
+
+async def run_cleanup_periodically(interval_minutes: int) -> None:
+    """Run cleanup now and then every interval; a failure is logged, never fatal."""
+    while True:
+        try:
+            await asyncio.to_thread(run_cleanup)
+        except Exception:
+            logger.exception("Cleanup failed; it will run again next interval.")
+        await asyncio.sleep(interval_minutes * 60)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    interval = cleanup_interval_minutes()
+    task = asyncio.create_task(run_cleanup_periodically(interval)) if interval else None
+    yield
+    if task is not None:
+        task.cancel()
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title="RagTrace API",
     description="AI-powered document research assistant",
     version="1.0.0"
@@ -33,7 +62,8 @@ app.include_router(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    # Set CORS_ALLOWED_ORIGINS to the deployed frontend's address.
+    allow_origins=allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]

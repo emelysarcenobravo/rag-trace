@@ -8,8 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.auth import CurrentUser, get_current_user
-from app.services.document_access import document_is_visible
+from app.services import usage_limits
+from app.services.document_access import get_visible_document
 from app.services.rag_service import answer_question
+from app.services.saved_answers import find_saved_answer
 
 router = APIRouter()
 
@@ -57,19 +59,33 @@ def ask_question(
     their own uploads and the demo documents.
     """
     try:
-        # Asking about someone else's document gets the same 404 as a
-        # document that doesn't exist, so ids can't be probed.
-        if request.document_id is not None and not document_is_visible(
-            request.document_id, user.id
-        ):
-            raise HTTPException(status_code=404, detail=DOCUMENT_NOT_FOUND_MESSAGE)
+        saved_answer = None
+        if request.document_id is not None:
+            # Asking about someone else's document gets the same 404 as a
+            # document that doesn't exist, so ids can't be probed.
+            document = get_visible_document(request.document_id, user.id)
+            if document is None:
+                raise HTTPException(status_code=404, detail=DOCUMENT_NOT_FOUND_MESSAGE)
+            # A demo's suggested question may have a saved answer (no Claude call).
+            if document.is_demo:
+                saved_answer = find_saved_answer(document.filename, request.question, request.top_k)
 
         return answer_question(
             question=request.question,
             top_k=request.top_k,
             document_id=request.document_id,
             visible_to=user.id,
+            saved_answer=saved_answer,
+            # Only questions that call Claude count toward the limits.
+            before_generation=lambda: usage_limits.check_and_record(user.id, "question"),
         )
+
+    except usage_limits.LimitExceeded as error:
+        raise HTTPException(
+            status_code=429,
+            detail=error.message,
+            headers={"Retry-After": str(error.retry_after_seconds)},
+        ) from None
 
     except ValueError as error:
         raise HTTPException(

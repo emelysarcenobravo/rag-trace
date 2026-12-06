@@ -6,6 +6,7 @@ nothing else. Every query over documents uses VISIBLE_TO_USER_SQL, so the
 rule lives in one place.
 """
 
+from dataclasses import dataclass
 from uuid import UUID
 
 from app.db.database import get_connection
@@ -14,14 +15,22 @@ from app.db.database import get_connection
 VISIBLE_TO_USER_SQL = "(documents.owner_id = %s OR documents.is_demo)"
 
 
-def document_is_visible(document_id: UUID, user_id: UUID) -> bool:
+@dataclass(frozen=True)
+class VisibleDocument:
+    filename: str
+    is_demo: bool
+
+
+def get_visible_document(document_id: UUID, user_id: UUID) -> VisibleDocument | None:
     """
-    True if the document exists and the user may read it. Documents that
+    The document, if it exists and the user may read it. Documents that
     belong to someone else look exactly like documents that don't exist.
     """
     with get_connection() as connection, connection.cursor() as cursor:
         cursor.execute(
-            f"SELECT 1 FROM documents WHERE documents.id = %s AND {VISIBLE_TO_USER_SQL}",
+            "SELECT documents.filename, documents.is_demo FROM documents"
+            f" WHERE documents.id = %s AND {VISIBLE_TO_USER_SQL}",
             (document_id, user_id),
         )
-        return cursor.fetchone() is not None
+        row = cursor.fetchone()
+    return VisibleDocument(filename=row[0], is_demo=row[1]) if row else None

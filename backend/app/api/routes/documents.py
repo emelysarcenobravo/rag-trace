@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.core.auth import CurrentUser, get_current_user
 from app.db.database import get_connection
+from app.services import usage_limits
 from app.services.document_access import VISIBLE_TO_USER_SQL
 from app.services.document_ingestion import (
     ingest_document,
@@ -69,6 +70,21 @@ async def upload_document(
             detail=str(error),
         ) from error
 
+    # Count the upload only once the file is known to be a readable PDF.
+    try:
+        usage_limits.check_and_record(user.id, "upload")
+    except usage_limits.LimitExceeded as error:
+        raise HTTPException(
+            status_code=429,
+            detail=error.message,
+            headers={"Retry-After": str(error.retry_after_seconds)},
+        ) from None
+    except psycopg.Error:
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to save document metadata.",
+        ) from None
+
     document_id = uuid4()
     UPLOAD_DIRECTORY.mkdir(parents=True, exist_ok=True)
 
@@ -86,9 +102,10 @@ async def upload_document(
                     filename,
                     file_type,
                     storage_path,
-                    owner_id
+                    owner_id,
+                    owner_is_anonymous
                 )
-                VALUES (%s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 """,
                 (
                     document_id,
@@ -96,6 +113,8 @@ async def upload_document(
                     "application/pdf",
                     storage_path,
                     user.id,
+                    # Guest uploads are deleted after GUEST_DOCUMENT_HOURS.
+                    user.is_anonymous,
                 ),
             )
 

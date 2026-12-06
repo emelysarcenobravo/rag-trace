@@ -1,7 +1,9 @@
+from collections.abc import Callable
 from uuid import UUID
 
 from app.core.config import get_retrieval_top_k
 from app.services.answer_generation import generate_answer
+from app.services.saved_answers import SavedAnswer, matches_results
 from app.services.semantic_search import search_documents
 
 
@@ -11,12 +13,19 @@ def answer_question(
     document_id: UUID | None = None,
     *,
     visible_to: UUID | None,
+    saved_answer: SavedAnswer | None = None,
+    before_generation: Callable[[], None] | None = None,
 ) -> dict:
     """
     Retrieve relevant document chunks and generate an answer with citations.
 
     Only documents visible to `visible_to` (the user's own and the demo
     documents) are searched; see search_documents.
+
+    `saved_answer` (a demo's suggested question) is used instead of calling
+    Claude when the fresh search returns the passages it cites. Otherwise
+    `before_generation` runs right before Claude is called (e.g. to count the
+    question toward usage limits; it may raise to stop).
     """
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
@@ -55,10 +64,18 @@ def answer_question(
 
     context = "\n\n".join(context_parts)
 
-    answer_result = generate_answer(
-        question=question,
-        context=context,
-    )
+    if saved_answer is not None and matches_results(saved_answer, results):
+        answer_result = {
+            "answer": saved_answer.answer,
+            "citations": [citation.source for citation in saved_answer.citations],
+        }
+    else:
+        if before_generation is not None:
+            before_generation()
+        answer_result = generate_answer(
+            question=question,
+            context=context,
+        )
 
     answer = answer_result["answer"]
     citation_numbers = answer_result["citations"]

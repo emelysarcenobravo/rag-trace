@@ -302,6 +302,35 @@ python -m scripts.seed_demo --replace    # reloads all of them
 
 To rebuild the PDFs from the texts (for example after a layout change): `python -m scripts.build_demo_pdfs`.
 
+### Deployment settings
+
+All optional; the defaults suit local development. Set them on the host for production (in `backend/.env` locally).
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Frontend addresses allowed to call the API, comma-separated |
+| `QUESTIONS_PER_USER_PER_HOUR` | `20` | Questions per user per hour (`0` = no limit) |
+| `UPLOADS_PER_USER_PER_DAY` | `5` | Uploads per user per day (`0` = no limit) |
+| `QUESTIONS_PER_DAY_SITE_WIDE` | `300` | Questions per UTC day for all users together (`0` = no limit) |
+| `GUEST_DOCUMENT_HOURS` | `24` | Guest uploads are deleted after this many hours |
+| `ANONYMOUS_USER_DAYS` | `30` | Unused guest/demo sign-ins (owning no documents) are removed after this many days |
+| `CLEANUP_INTERVAL_MINUTES` | `60` | How often the server runs cleanup (`0` = off; run `python -m scripts.cleanup` instead) |
+
+Only questions that call Claude count toward the question limits; suggested demo questions with a saved answer don't. Limits are stored in the database (`usage_events`), so they survive restarts. Over a limit, the API responds `429` with a `Retry-After` header and a message the app shows as is.
+
+All public tables have row-level security enabled with no policies, so Supabase's public Data API (the publishable key used by the browser) can't read or change them; only the backend, which connects as the tables' owner, can.
+
+### Saved answers for the demo's suggested questions
+
+So that clicking a suggested question costs no Anthropic credits, generate their answers once (about 1 cent with Claude Haiku). From `backend/`, with the samples loaded and a real Claude configuration:
+
+```bash
+python -m scripts.generate_demo_answers          # preview the questions
+python -m scripts.generate_demo_answers --yes    # ask Claude and save demo_documents/saved_answers.json
+```
+
+A saved answer is only used when a fresh search returns exactly the passages it cites; otherwise Claude answers as usual.
+
 ## Database Setup
 
 RagTrace uses PostgreSQL with the pgvector extension to store document chunks and their embeddings.
