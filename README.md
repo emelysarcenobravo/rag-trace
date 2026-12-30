@@ -32,7 +32,7 @@
 **Under the hood**
 
 - **RAG pipeline:** PyMuPDF text extraction → 500-token chunks with 75-token overlap → all-MiniLM-L6-v2 embeddings → pgvector cosine-similarity search → Claude answer generation constrained to the retrieved passages.
-- **Retrieval evaluation** against a labeled test set (`backend/app/evaluate_retrieval.py`).
+- **Retrieval benchmark** (`backend/scripts/run_benchmark.py`): Recall@k, MRR, search time, and how well a minimum similarity score separates answerable from unanswerable questions, in English and Spanish. Evidence is labeled by exact quote, not chunk id, so the same questions still score correctly after the chunking or embedding model changes.
 - **Cost and abuse protection:** per-user and site-wide usage limits, saved answers for the demo's suggested questions (no API cost), automatic cleanup of guest data, and optional Cloudflare Turnstile bot protection.
 - **Security:** the Anthropic API key stays on the server; sign-in tokens are verified on every request; secrets live in Google Secret Manager; deploys use keyless authentication.
 - **Testing and CI:** pytest, Vitest, and Playwright end-to-end tests run on every pull request; merges to `main` deploy automatically.
